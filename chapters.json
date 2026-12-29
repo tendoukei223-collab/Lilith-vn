@@ -1,0 +1,46 @@
+{
+  "version": "3.0.0",
+  "appName": "Lilith Visual Novel",
+  "chapters": [
+    {
+      "id": "ch1",
+      "badge": "Chapter 1",
+      "title": "Sehari di Sekolah",
+      "subtitle": "07:10 – 17:30 · Gerbang, kelas, makan siang, kafe, dan senja",
+      "file": "./chapters/ch1_sekolah.html",
+      "status": "ready"
+    },
+    {
+      "id": "ch2",
+      "badge": "Chapter 2 · 32 Voice",
+      "title": "Kamakura Study Trip",
+      "subtitle": "Bus panjang, 2 rest area, hotel piyama, deep talk malam, & Kamakura",
+      "file": "./chapters/ch2_kamakura.html",
+      "status": "ready"
+    },
+    {
+      "id": "ch3",
+      "badge": "Chapter 3",
+      "title": "Kamakura Beach",
+      "subtitle": "Waktu bebas di pantai, outfit sailor pastel, ramune, kerang, & senja",
+      "file": "./chapters/ch3_beach.html",
+      "status": "ready"
+    },
+    {
+      "id": "minigame",
+      "badge": "Bonus Mini-Game",
+      "title": "Kafe Sore Lilith",
+      "subtitle": "Layani pesanan kafe, timing bar bujuk ngambek, & bonus elus kepala",
+      "file": "./chapters/minigame_cafe.html",
+      "status": "ready"
+    },
+    {
+      "id": "ch4",
+      "badge": "Slot Update",
+      "title": "Chapter 4 — Segera Hadir",
+      "subtitle": "Tambahkan file chapters/ch4.html lalu ubah status jadi 'ready' di data/chapters.json",
+      "file": "",
+      "status": "coming_soon"
+    }
+  ]
+}
