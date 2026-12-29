@@ -3,138 +3,192 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>lilith-vn — Visual Novel</title>
+<title>Lilith Visual Novel — Hub</title>
 <link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#e45c82" />
+<meta name="theme-color" content="#e0527b" />
 <link rel="apple-touch-icon" href="./assets/icon-192.png" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+    color: #241921;
+    background: #eef4fa url('./assets/hub_bg.webp') center/cover fixed no-repeat;
+  }
+  .overlay {
     min-height: 100dvh;
-    font-family: "Inter", "Noto Sans JP", system-ui, sans-serif;
-    background: url('./assets/bg_kamakura.webp') center/cover fixed no-repeat;
-    color: #261822;
+    background: linear-gradient(180deg, rgba(255,250,253,0.45), rgba(255,244,249,0.72));
+    padding: 28px 18px 40px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 24px 16px 36px;
   }
-  .overlay {
-    position: fixed; inset: 0;
-    background: linear-gradient(180deg, rgba(255,245,249,0.42), rgba(255,235,244,0.68));
-    pointer-events: none; z-index: 0;
+  .container {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
-  .wrap {
-    position: relative; z-index: 1;
-    width: 100%; max-width: 680px;
-    display: flex; flex-direction: column; gap: 16px;
-  }
-  .hero {
-    background: rgba(255,255,255,0.38);
+  .glass {
+    background: rgba(255, 255, 255, 0.34);
     backdrop-filter: blur(22px) saturate(175%);
     -webkit-backdrop-filter: blur(22px) saturate(175%);
-    border: 1px solid rgba(255,255,255,0.72);
-    border-radius: 28px;
-    padding: 22px 24px;
-    display: flex; align-items: center; gap: 18px;
-    box-shadow: 0 14px 40px rgba(45,25,40,0.14);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 12px 36px rgba(45, 30, 50, 0.14), inset 0 1px 0 rgba(255,255,255,0.8);
+    border-radius: 22px;
+  }
+  .hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
   }
   .hero img {
-    width: 84px; height: 84px; border-radius: 22px; object-fit: cover;
-    border: 2px solid rgba(255,255,255,0.9); flex-shrink: 0;
+    width: 82px;
+    height: 82px;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 18px;
+    background: rgba(255,240,246,0.9);
+    border: 1.5px solid rgba(255,255,255,0.9);
   }
-  .badge {
-    display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.16em;
-    text-transform: uppercase; color: #a83258; background: rgba(255,255,255,0.65);
-    padding: 3px 10px; border-radius: 999px; margin-bottom: 5px;
+  .hero h1 { font-size: clamp(22px, 4vw, 30px); font-weight: 800; line-height: 1.15; }
+  .hero h1 span { color: #e0527b; }
+  .hero p { font-size: 13px; color: #543746; margin-top: 3px; }
+  .ver {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(224,82,123,0.16);
+    color: #9e274f;
+    font-size: 11px;
+    font-weight: 700;
   }
-  h1 { font-size: clamp(22px, 4vw, 30px); font-weight: 800; color: #2a1822; }
-  p.sub { font-size: 13px; color: #543242; margin-top: 3px; line-height: 1.4; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .btn-install {
+    margin-left: auto;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.85);
+    background: rgba(224,82,123,0.9);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    display: none;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
   .card {
-    display: flex; flex-direction: column; gap: 6px;
-    padding: 18px 20px; border-radius: 22px; text-decoration: none; color: #241620;
-    background: rgba(255,255,255,0.38);
-    backdrop-filter: blur(20px) saturate(170%);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    border: 1px solid rgba(255,255,255,0.68);
-    box-shadow: 0 10px 28px rgba(40,22,38,0.12);
-    transition: transform 0.18s, background 0.2s;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s ease, background 0.2s ease;
   }
-  .card:hover { transform: translateY(-3px); background: rgba(255,255,255,0.58); }
-  .card .tag { font-size: 10.5px; font-weight: 800; color: #d64974; letter-spacing: 0.14em; text-transform: uppercase; }
-  .card .title { font-size: 17px; font-weight: 800; }
-  .card .desc { font-size: 12.5px; color: #563546; line-height: 1.45; }
+  .card.ready:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 255, 255, 0.54);
+  }
+  .card.soon { opacity: 0.72; border-style: dashed; }
+  .badge {
+    align-self: flex-start;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(224,82,123,0.85);
+    color: #fff;
+  }
+  .card.soon .badge { background: rgba(90,70,82,0.55); }
+  .card h2 { font-size: 17px; font-weight: 800; }
+  .card p { font-size: 12.5px; color: #4a3140; line-height: 1.45; }
   .foot {
-    text-align: center; font-size: 11.5px; font-weight: 600; color: #5a3848;
-    display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+    text-align: center;
+    font-size: 11.5px;
+    color: #5b3f4e;
+    padding: 8px;
   }
-  #btn-install {
-    display: none; padding: 7px 16px; border-radius: 999px; border: none;
-    background: #e45c82; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;
-    box-shadow: 0 6px 16px rgba(228,92,130,0.38);
+  @media (max-width: 560px) {
+    .hero { flex-wrap: wrap; }
+    .btn-install { margin-left: 0; width: 100%; }
   }
 </style>
 </head>
 <body>
-<div class="overlay"></div>
-<main class="wrap">
-  <section class="hero">
-    <img src="./assets/icon-192.png" alt="Lilith" />
-    <div>
-      <div class="badge">PWA · v1.0.0</div>
-      <h1>lilith-vn</h1>
-      <p class="sub">Pilih chapter untuk dimainkan bersama Lilith lengkap dengan suara Jepang &amp; UI Liquid Glass.</p>
-    </div>
-  </section>
+  <div class="overlay">
+    <main class="container">
+      <section class="hero glass">
+        <img src="./assets/hub_lilith.webp" alt="Lilith" />
+        <div>
+          <h1>Lilith <span>Visual Novel</span></h1>
+          <p>Pilih chapter untuk mulai bermain dengan suara bahasa Jepang.</p>
+          <span id="app-ver" class="ver">v3.0.0 · PWA Ready</span>
+        </div>
+        <button id="btn-install" class="btn-install">Install App</button>
+      </section>
 
-  <section class="grid">
-    <a class="card" href="./ch1.html">
-      <div class="tag">Chapter 1</div>
-      <div class="title">Sehari di Sekolah</div>
-      <div class="desc">Dari gerbang pagi 07:10 hingga jalan pulang senja 17:30 dengan 3 pilihan di setiap momen.</div>
-    </a>
-    <a class="card" href="./ch2.html">
-      <div class="tag">Chapter 2 · 32 Suara JP</div>
-      <div class="title">Kamakura Study Trip</div>
-      <div class="desc">Perjalanan bus panjang, 2 rest area, deep talk malam di hotel (piyama), &amp; tiba di Kamakura!</div>
-    </a>
-    <a class="card" href="./ch3.html">
-      <div class="tag">Chapter 3</div>
-      <div class="title">Kamakura Beach</div>
-      <div class="desc">Waktu bebas di pantai bersama Lilith, main ombak, ramune dingin, kerang, &amp; senja keemasan.</div>
-    </a>
-    <a class="card" href="./cafe_game.html">
-      <div class="tag">Bonus Mini-Game</div>
-      <div class="title">Kafe Sore Challenge</div>
-      <div class="desc">Layani pesanan kafe, bujuk Lilith dengan timing bar, dan elus kepala untuk Rank S!</div>
-    </a>
-  </section>
+      <section id="chapter-grid" class="grid"></section>
 
-  <footer class="foot">
-    <span>lilith-vn v1.0.0 · Offline Ready</span>
-    <button id="btn-install" type="button">Install Aplikasi</button>
-  </footer>
-</main>
+      <div class="foot">
+        Buka dari <strong>GitHub Pages</strong> untuk install di HP & update otomatis saat ada Chapter 4+.
+      </div>
+    </main>
+  </div>
+
 <script>
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
 let deferredPrompt = null;
-const btn = document.getElementById('btn-install');
+const btnInstall = document.getElementById('btn-install');
+
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  btn.style.display = 'inline-block';
+  btnInstall.style.display = 'inline-block';
 });
-btn.addEventListener('click', async () => {
+
+btnInstall.addEventListener('click', async () => {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
   await deferredPrompt.userChoice;
   deferredPrompt = null;
-  btn.style.display = 'none';
+  btnInstall.style.display = 'none';
 });
+
+fetch('./data/chapters.json')
+  .then((r) => r.json())
+  .then((data) => {
+    document.getElementById('app-ver').textContent = `v${data.version} · PWA Ready`;
+    const grid = document.getElementById('chapter-grid');
+    data.chapters.forEach((ch) => {
+      const isReady = ch.status === 'ready' && ch.file;
+      const el = document.createElement(isReady ? 'a' : 'div');
+      el.className = `card glass ${isReady ? 'ready' : 'soon'}`;
+      if (isReady) el.href = ch.file;
+      el.innerHTML = `
+        <span class="badge">${ch.badge}</span>
+        <h2>${ch.title}</h2>
+        <p>${ch.subtitle}</p>
+      `;
+      grid.appendChild(el);
+    });
+  })
+  .catch(() => {
+    document.getElementById('chapter-grid').innerHTML =
+      '<div class="card glass"><h2>Gagal memuat daftar chapter</h2><p>Pastikan dibuka lewat GitHub Pages atau server lokal (HTTP/HTTPS).</p></div>';
+  });
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>

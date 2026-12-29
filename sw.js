@@ -1,115 +1,37 @@
-const CACHE_NAME = 'lilith-vn-v1.0.0';
-const CORE_ASSETS = [
-  "./",
-  "./assets/bg_beach_day.webp",
-  "./assets/bg_beach_sunset.webp",
-  "./assets/bg_bus.webp",
-  "./assets/bg_cafe.webp",
-  "./assets/bg_classroom.webp",
-  "./assets/bg_gate.webp",
-  "./assets/bg_hotel.webp",
-  "./assets/bg_kamakura.webp",
-  "./assets/bg_rest_area.webp",
-  "./assets/bg_sunset.webp",
-  "./assets/bg_terrace.webp",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png",
-  "./assets/lilith_beach.webp",
-  "./assets/lilith_beach_blush.webp",
-  "./assets/lilith_beach_pout.webp",
-  "./assets/lilith_blush.webp",
-  "./assets/lilith_ch2_01_bus_start.mp3",
-  "./assets/lilith_ch2_02_bus_window.mp3",
-  "./assets/lilith_ch2_03_rest1.mp3",
-  "./assets/lilith_ch2_04_rest2.mp3",
-  "./assets/lilith_ch2_05_hotel.mp3",
-  "./assets/lilith_ch2_06_kamakura.mp3",
-  "./assets/lilith_ch2_07_bus_snack.mp3",
-  "./assets/lilith_ch2_08_bus_sleepy.mp3",
-  "./assets/lilith_ch2_09_bus_wake.mp3",
-  "./assets/lilith_ch2_10_rest1_shop.mp3",
-  "./assets/lilith_ch2_11_rest2_air.mp3",
-  "./assets/lilith_ch2_12_hotel_key.mp3",
-  "./assets/lilith_ch2_13_hotel_dinner.mp3",
-  "./assets/lilith_ch2_14_hotel_morning.mp3",
-  "./assets/lilith_ch2_15_day2_ocean.mp3",
-  "./assets/lilith_ch2_16_temple.mp3",
-  "./assets/lilith_ch2_17_street.mp3",
-  "./assets/lilith_ch2_18_photo.mp3",
-  "./assets/lilith_ch2_19_beach.mp3",
-  "./assets/lilith_ch2_20_ending.mp3",
-  "./assets/lilith_ch2_21_lonely.mp3",
-  "./assets/lilith_ch2_22_comfort.mp3",
-  "./assets/lilith_ch2_23_future.mp3",
-  "./assets/lilith_ch2_24_trust.mp3",
-  "./assets/lilith_ch2_25_promise.mp3",
-  "./assets/lilith_ch2_26_epilogue.mp3",
-  "./assets/lilith_ch2_27_mask.mp3",
-  "./assets/lilith_ch2_28_compare.mp3",
-  "./assets/lilith_ch2_29_rainy_day.mp3",
-  "./assets/lilith_ch2_30_meaning_friend.mp3",
-  "./assets/lilith_ch2_31_stars.mp3",
-  "./assets/lilith_ch2_32_return_bus.mp3",
-  "./assets/lilith_ch2_ra_01_ramen.mp3",
-  "./assets/lilith_ch2_ra_02_takoyaki.mp3",
-  "./assets/lilith_ch2_ra_03_crepe.mp3",
-  "./assets/lilith_ch2_ra_04_gacha.mp3",
-  "./assets/lilith_ch2_ra_05_matcha_latte.mp3",
-  "./assets/lilith_ch2_ra_06_back_to_bus.mp3",
-  "./assets/lilith_ch3_01_tug.mp3",
-  "./assets/lilith_ch3_02_swimsuit.mp3",
-  "./assets/lilith_ch3_03_water.mp3",
-  "./assets/lilith_ch3_04_drink.mp3",
-  "./assets/lilith_ch3_05_shell.mp3",
-  "./assets/lilith_ch3_06_sunset.mp3",
-  "./assets/lilith_ch3_07_sunscreen.mp3",
-  "./assets/lilith_ch3_08_sandcastle.mp3",
-  "./assets/lilith_ch3_09_icecream.mp3",
-  "./assets/lilith_ch3_10_polaroid.mp3",
-  "./assets/lilith_ch3_11_gather.mp3",
-  "./assets/lilith_ch3_12_bus_board.mp3",
-  "./assets/lilith_ch3_13_bus_window.mp3",
-  "./assets/lilith_ch3_14_bus_shoulder.mp3",
-  "./assets/lilith_ch3_15_bus_earphone.mp3",
-  "./assets/lilith_ch3_16_bus_stars.mp3",
-  "./assets/lilith_ch3_17_bus_confess.mp3",
-  "./assets/lilith_ch3_18_bus_holdhand.mp3",
-  "./assets/lilith_ch3_19_arrive_school.mp3",
-  "./assets/lilith_ch3_20_goodbye.mp3",
-  "./assets/lilith_day_01_morning.mp3",
-  "./assets/lilith_day_02_lunch.mp3",
-  "./assets/lilith_day_03_sleepy.mp3",
-  "./assets/lilith_day_04_sunset.mp3",
-  "./assets/lilith_happy.webp",
-  "./assets/lilith_kamakura.webp",
-  "./assets/lilith_neutral.webp",
-  "./assets/lilith_pajama.webp",
-  "./assets/lilith_pout.webp",
-  "./assets/lilith_pro_01_intro.mp3",
-  "./assets/lilith_pro_02_happy.mp3",
-  "./assets/lilith_pro_03_pout.mp3",
-  "./assets/lilith_pro_04_blush.mp3",
-  "./assets/lilith_travel.webp",
-  "./cafe_game.html",
-  "./ch1.html",
-  "./ch2.html",
-  "./ch3.html",
-  "./index.html",
-  "./manifest.json"
+const CACHE_NAME = 'lilith-vn-v3.0.0';
+const CORE_FILES = [
+  './',
+  './index.html',
+  './manifest.json',
+  './data/chapters.json',
+  './assets/hub_bg.webp',
+  './assets/hub_lilith.webp',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './chapters/ch1_sekolah.html',
+  './chapters/ch2_kamakura.html',
+  './chapters/ch3_beach.html',
+  './chapters/minigame_cafe.html'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_FILES))
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
+  );
 });
