@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#e45c82" />
+<link rel="apple-touch-icon" href="./assets/icon-192.png" />
+<title>1 Hari Bersama Lilith di Sekolah</title>
+<style>
+  :root {
+    --cream: #fff9fb;
+    --surface: rgba(255, 250, 252, 0.9);
+    --surface-solid: #fff7fa;
+    --border: rgba(226, 118, 148, 0.34);
+    --border-strong: rgba(226, 118, 148, 0.65);
+    --text: #3a2630;
+    --text-muted: #7e5c6b;
+    --text-jp: #b5657d;
+    --pink: #e45c82;
+    --pink-glow: rgba(235, 110, 148, 0.4);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #f9eaf0;
+    color: var(--text);
+    font-family: "Inter", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  #game-root {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.9s ease, transform 7s ease;
+    transform: scale(1.02);
+    z-index: 1;
+  }
+  .bg-layer.active { opacity: 1; transform: scale(1); }
+
+  #bg-soften {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(255, 244, 248, 0.62) 0%, rgba(255, 250, 252, 0.06) 44%, rgba(255, 250, 252, 0.14) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #petals {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Character Stage */
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+  }
+  .sprite-wrap {
+    position: relative;
+    height: 92dvh;
+    max-height: 950px;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: gentle-float 4.8s ease-in-out infinite;
+    transition: filter 0.3s ease;
+  }
+  .sprite-wrap.speaking {
+    filter: drop-shadow(0 0 18px rgba(255, 190, 210, 0.6));
+  }
+  .sprite-wrap.anim-bounce {
+    animation: cute-bounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), gentle-float 4.8s ease-in-out 0.55s infinite;
+  }
+  .sprite-wrap.anim-pout {
+    animation: pout-shake 0.46s ease-in-out, gentle-float 4.8s ease-in-out 0.46s infinite;
+  }
+  .sprite-wrap.anim-blush {
+    animation: shy-shiver 0.5s ease-in-out, gentle-float 4.8s ease-in-out 0.5s infinite;
+  }
+  @keyframes gentle-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes cute-bounce {
+    0% { transform: translateY(0); }
+    35% { transform: translateY(-18px) scale(1.02); }
+    70% { transform: translateY(3px) scale(0.99); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes pout-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px) rotate(-1.2deg); }
+    45% { transform: translateX(9px) rotate(1.2deg); }
+    70% { transform: translateX(-5px) rotate(-0.5deg); }
+  }
+  @keyframes shy-shiver {
+    0%, 100% { transform: translateY(0); }
+    25% { transform: translateY(5px) scale(0.985); }
+    55% { transform: translateX(-4px) translateY(2px); }
+    80% { transform: translateX(4px) translateY(1px); }
+  }
+
+  .sprite-img {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    filter: drop-shadow(0 14px 28px rgba(120, 70, 90, 0.28));
+  }
+  .sprite-img.active { opacity: 1; }
+
+  /* Emotion popup */
+  #emote-pop {
+    position: absolute;
+    top: 15%;
+    left: 58%;
+    font-size: clamp(28px, 4.5vw, 44px);
+    opacity: 0;
+    transform: scale(0.4) translateY(12px);
+    pointer-events: none;
+    z-index: 12;
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #emote-pop.show { opacity: 1; transform: scale(1) translateY(0); }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    z-index: 20;
+    background: linear-gradient(to bottom, rgba(255, 245, 249, 0.78), transparent);
+    pointer-events: none;
+  }
+  #hud > * { pointer-events: auto; }
+
+  .clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 252, 253, 0.88);
+    backdrop-filter: blur(8px);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--pink);
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(228, 92, 130, 0.14);
+  }
+
+  .hud-actions { display: flex; gap: 6px; }
+  .hud-btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 252, 253, 0.86);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .hud-btn.active {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
+  }
+
+  /* Title Screen */
+  #title-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 28px 20px 8vh;
+    background: linear-gradient(to top, rgba(255, 240, 246, 0.94) 0%, rgba(255, 246, 250, 0.44) 46%, rgba(255, 250, 252, 0.1) 100%);
+    text-align: center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #title-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--border-strong);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--pink);
+    margin-bottom: 8px;
+  }
+  .title-main {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    color: #3a222c;
+    text-shadow: 0 4px 18px #fff;
+    margin-bottom: 4px;
+  }
+  .title-main span { color: var(--pink); }
+  .title-jp {
+    font-size: 13px;
+    color: var(--text-jp);
+    font-weight: 500;
+    margin-bottom: 20px;
+  }
+  .title-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  .btn-primary {
+    padding: 12px 32px;
+    border-radius: 999px;
+    border: none;
+    background: var(--pink);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px var(--pink-glow);
+    transition: transform 0.18s, background 0.18s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); background: #d64970; }
+
+  .btn-secondary {
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border-strong);
+    background: rgba(255, 252, 253, 0.92);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.18s, color 0.18s;
+  }
+  .btn-secondary:hover { border-color: var(--pink); color: var(--pink); }
+
+  /* Dialogue Layer */
+  #dialogue-layer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 12px clamp(12px, 4vw, 44px) clamp(14px, 2.8vh, 24px);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #dialogue-layer.hidden { opacity: 0; pointer-events: none; }
+
+  #choices-container {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  #choices-container.hidden { display: none; }
+
+  .choice-btn {
+    width: 100%;
+    padding: 12px 20px;
+    border: 1.5px solid var(--border-strong);
+    background: rgba(255, 251, 253, 0.95);
+    backdrop-filter: blur(12px);
+    color: var(--text);
+    font-size: clamp(13.5px, 1.8vw, 15px);
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(120, 60, 85, 0.14);
+    transition: transform 0.16s, background 0.18s, color 0.18s, border-color 0.18s;
+  }
+  .choice-btn:hover {
+    transform: translateY(-2px);
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
+  }
+
+  #dialogue-box {
+    width: 100%;
+    max-width: 880px;
+    min-height: 144px;
+    padding: 18px 22px 15px;
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    border: 2px solid var(--border-strong);
+    border-radius: 20px;
+    box-shadow: 0 14px 38px rgba(120, 65, 90, 0.2);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .speaker-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .speaker-name {
+    padding: 3px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .speaker-name.lilith { background: var(--pink); color: #fff; }
+  .speaker-name.narrator { background: rgba(126, 92, 107, 0.14); color: var(--text-muted); }
+
+  .voice-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--pink);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .voice-btn.hidden { display: none; }
+  .voice-btn.playing { background: var(--pink); color: #fff; }
+
+  #dialogue-jp {
+    font-size: clamp(11.5px, 1.45vw, 13px);
+    color: var(--text-jp);
+    font-weight: 500;
+    margin-bottom: 4px;
+    min-height: 17px;
+  }
+  #dialogue-text {
+    font-size: clamp(14.5px, 1.9vw, 16.5px);
+    line-height: 1.6;
+    color: var(--text);
+    font-weight: 500;
+    min-height: 46px;
+  }
+  .dialogue-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .next-ind {
+    color: var(--pink);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .next-ind.visible { opacity: 1; }
+
+  /* Modals */
+  .modal-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(58, 34, 44, 0.45);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s, visibility 0.28s;
+  }
+  .modal-bg.open { opacity: 1; visibility: visible; }
+  .modal-card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 84vh;
+    background: var(--surface-solid);
+    border: 2px solid var(--border-strong);
+    border-radius: 22px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 24px 60px rgba(90, 40, 65, 0.26);
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--pink);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 9px;
+  }
+  .modal-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 6px 12px;
+    background: #fff;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+  .profile-grid .k { font-weight: 700; color: var(--pink); font-size: 12.5px; }
+  .log-item {
+    padding-bottom: 8px;
+    border-bottom: 1px dashed rgba(226, 118, 148, 0.3);
+  }
+  .btn-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    .hud-btn span.lbl { display: none; }
+    .sprite-wrap { height: 80dvh; }
+    #dialogue-box { padding: 14px 16px 12px; min-height: 130px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <!-- Backgrounds -->
+  <div id="bg-gate" class="bg-layer active"></div>
+  <div id="bg-classroom" class="bg-layer"></div>
+  <div id="bg-cafe" class="bg-layer"></div>
+  <div id="bg-terrace" class="bg-layer"></div>
+  <div id="bg-sunset" class="bg-layer"></div>
+  <div id="bg-soften"></div>
+  <canvas id="petals"></canvas>
+
+  <!-- Character Stage -->
+  <div id="stage">
+    <div id="sprite-wrap" class="sprite-wrap">
+      <img id="spr-neutral" class="sprite-img active" alt="Lilith lembut" />
+      <img id="spr-pout" class="sprite-img" alt="Lilith ngambek" />
+      <img id="spr-blush" class="sprite-img" alt="Lilith tersipu" />
+      <img id="spr-happy" class="sprite-img" alt="Lilith ceria" />
+    </div>
+    <div id="emote-pop" aria-hidden="true"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="hud">
+    <div class="clock-pill">
+      <span id="clock-icon">🌸</span>
+      <span id="clock-label">07:15 · GERBANG SEKOLAH</span>
+    </div>
+    <nav class="hud-actions">
+      <button id="btn-profile" class="hud-btn" title="Profil Lilith">👤 <span class="lbl">Profil</span></button>
+      <button id="btn-voice" class="hud-btn active" title="Suara Jepang">🔊 <span class="lbl">Voice</span></button>
+      <button id="btn-bgm" class="hud-btn active" title="BGM">♪ <span class="lbl">BGM</span></button>
+      <button id="btn-jp" class="hud-btn active" title="JP Subtitle">あ <span class="lbl">JP</span></button>
+      <button id="btn-log" class="hud-btn" title="Riwayat">≡ <span class="lbl">Log</span></button>
+    </nav>
+  </header>
+
+  <!-- Title Screen -->
+  <section id="title-screen">
+    <div class="badge">Slice of Life · 1 Hari Penuh</div>
+    <h1 class="title-main">Sehari Bersama <span>Lilith</span></h1>
+    <div class="title-jp">あなたとリリスの、放課後までの一日</div>
+    <div class="title-buttons">
+      <button id="btn-start" class="btn-primary">Mulai Hari (07:10)</button>
+      <button id="btn-title-profile" class="btn-secondary">Profil Karakter</button>
+    </div>
+  </section>
+
+  <!-- Dialogue Layer -->
+  <main id="dialogue-layer" class="hidden">
+    <div id="choices-container" class="hidden"></div>
+    <div id="dialogue-box" role="button" tabindex="0" aria-label="Lanjut dialog">
+      <div class="speaker-row">
+        <div id="speaker-name" class="speaker-name lilith">Lilith</div>
+        <button id="btn-replay" class="voice-btn hidden" type="button">🔊 Putar Ulang</button>
+      </div>
+      <div id="dialogue-jp"></div>
+      <div id="dialogue-text"></div>
+      <div class="dialogue-footer">
+        <span id="stat-line">♥ Kedekatan: 0 · 💢 Ngambek: 0</span>
+        <span id="next-ind" class="next-ind">▼ Lanjut</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Profil Karakter — Lilith</span>
+        <button class="btn-close" data-close="profile-modal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="profile-grid">
+          <div class="k">Nama</div><div>Lilith (リリス)</div>
+          <div class="k">Peran</div><div>Teman sekelas & teman sebangku favoritmu</div>
+          <div class="k">Penampilan</div><div>Rambut perak panjang berkilau, jepit hitam (`=` dan `W`), pita hitam di belakang, mata merah-muda bercahaya, kardigan krem, pita burgundy, rok lipit abu kotak-kotak, tas sekolah dengan gantungan kucing putih</div>
+          <div class="k">Sifat Utama</div><div>Tsundere lembut, gampang salah tingkah saat dipuji, gampang ngambek lucu kalau digoda, tapi diam-diam perhatian banget</div>
+          <div class="k">Kebiasaan</div><div>Ngecek HP di gerbang sambil pura-pura nggak nungguin, melirik bekalmu saat istirahat, suka menguap pelan pas pelajaran siang</div>
+          <div class="k">Favorit</div><div>Kue stroberi, es latte, smoothie stroberi, boneka kucing putih, dan jalan pulang di tepi laut saat senja</div>
+          <div class="k">Gaya Suara</div><div>Bahasa Jepang imut, aktif, dan ekspresif—bisa berubah cepat dari cemberut ngambek ke panik malu-malu lalu ceria hangat</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Modal -->
+  <div id="log-modal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Riwayat Hari Ini</span>
+        <button class="btn-close" data-close="log-modal">×</button>
+      </div>
+      <div id="log-list" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Ending Modal -->
+  <div id="end-modal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center;">
+      <div class="badge" style="margin:0 auto;">17:30 · Hari Berakhir</div>
+      <h2 id="end-title" style="font-size:22px;font-weight:800;color:var(--text);">Sampai Jumpa Besok!</h2>
+      <p id="end-desc" style="font-size:13.5px;color:var(--text-muted);line-height:1.6;"></p>
+      <div style="font-size:13px;font-weight:700;color:var(--pink);" id="end-stats"></div>
+      <div class="title-buttons" style="margin-top:6px;">
+        <button id="btn-restart" class="btn-primary">Ulangi Hari</button>
+        <button id="btn-to-title" class="btn-secondary">Ke Judul</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASSETS = {
+  bg_gate: "./assets/bg_gate.webp",
+  bg_classroom: "./assets/bg_classroom.webp",
+  bg_cafe: "./assets/bg_cafe.webp",
+  bg_terrace: "./assets/bg_terrace.webp",
+  bg_sunset: "./assets/bg_sunset.webp",
+  lilith_neutral: "./assets/lilith_neutral.webp",
+  lilith_pout: "./assets/lilith_pout.webp",
+  lilith_blush: "./assets/lilith_blush.webp",
+  lilith_happy: "./assets/lilith_happy.webp",
+  v_morning: "./assets/lilith_day_01_morning.mp3",
+  v_lunch: "./assets/lilith_day_02_lunch.mp3",
+  v_sleepy: "./assets/lilith_day_03_sleepy.mp3",
+  v_sunset: "./assets/lilith_day_04_sunset.mp3"
+};
+
+const SCENES = {
+  morning: {
+    clock: "07:10 · GERBANG SEKOLAH",
+    icon: "🌸",
+    bg: "bg_gate",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Udara pagi musim semi terasa sejuk dan bersih. Kelopak sakura berguguran pelan di sepanjang jalan menuju gerbang sekolah."
+      },
+      {
+        speaker: "Narator",
+        text: "Dari kejauhan, kamu melihat sosok berambut perak panjang berdiri di dekat tiang batu gerbang. Gantungan boneka kucing putih di tas sekolahnya bergoyang pelan."
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        anim: "pout",
+        emote: "💢",
+        voice: "v_morning",
+        jp: "おはよう！……っ、べ、別にあなたのこと待ってたわけじゃないから！たまたま校門で会っただけだよ！",
+        text: "Ohayou! ...B-bukan berarti aku nungguin kamu ya! Kebetulan aja kita ketemu di gerbang sekolah!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Soalnya tadi aku cuma ngecek pesan di HP kok. Kebetulan aja kamu lewat pas aku baru selesai baca... beneran!"
+      },
+      {
+        speaker: "Narator",
+        text: "Padahal layar HP-nya yang sempat terlihat barusan menampilkan layar kunci—bahkan jam menunjukkan dia sudah tiba sepuluh menit lebih awal."
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        text: "A-apa sih senyum-senyum sendiri? Aku ada salah ngomong ya? Atau rambutku berantakan?"
+      }
+    ],
+    choices: [
+      { text: "“Nggak kok, malah pita rambutmu pagi ini lucu banget.”", next: "morning_blush", aff: 2, pout: 0 },
+      { text: "“Santai aja, ayo jalan bareng ke kelas biar nggak telat.”", next: "morning_kind", aff: 1, pout: 0 },
+      { text: "“Iya deh, ‘kebetulan’ yang selalu terjadi tiap pagi ya~”", next: "morning_tease", aff: 0, pout: 2 }
+    ]
+  },
+
+  morning_blush: {
+    clock: "07:18 · KORIDOR SEKOLAH",
+    icon: "🌸",
+    bg: "bg_gate",
+    expr: "blush",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "😳",
+        text: "E-eh?! P-pagi-pagi jangan tiba-tiba muji kayak gitu dong... Kamu tuh aneh banget hari ini!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "...Tapi ya, tadi pagi memang aku sempat merapikan pitanya agak lama sih. Udah, jangan bahas itu lagi! Ayo masuk!"
+      }
+    ],
+    next: "classroom_am"
+  },
+
+  morning_kind: {
+    clock: "07:18 · KORIDOR SEKOLAH",
+    icon: "🌸",
+    bg: "bg_gate",
+    expr: "happy",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        anim: "bounce",
+        emote: "✨",
+        text: "Oh, iya juga ya! Kalau ngobrol terus di sini nanti keburu bel masuk."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Ngomong-ngomong, PR matematika semalam sudah beres? Kalau belum, jangan harap aku kasih lihat punyaku sebelum istirahat... eh, paling cuma satu nomor deh."
+      }
+    ],
+    next: "classroom_am"
+  },
+
+  morning_tease: {
+    clock: "07:18 · KORIDOR SEKOLAH",
+    icon: "🌸",
+    bg: "bg_gate",
+    expr: "pout",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        anim: "pout",
+        emote: "💢",
+        text: "Muu...! Udah dibilang kebetulan kok! Kamu emang paling hobi ya bikin aku kesel pagi-pagi!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        text: "Aku jalan duluan! ...Eh, tapi jangan ketinggalan jauh-jauh dong, nanti dikira kita lagi berantem!"
+      }
+    ],
+    next: "classroom_am"
+  },
+
+  classroom_am: {
+    clock: "09:40 · PELAJARAN PAGI",
+    icon: "📚",
+    bg: "bg_classroom",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Kelas terasa hangat disinari cahaya matahari pagi. Tirai putih bergoyang perlahan mengikuti angin dari jendela yang terbuka setengah."
+      },
+      {
+        speaker: "Narator",
+        text: "Saat guru sibuk menulis rumus panjang di papan tulis, Lilith yang duduk tepat di sebelahmu tampak fokus menggambar kucing kecil di sudut buku catatannya."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Pssst... penghapusmu jatuh ke bawah meja tuh. Nih, aku ambilin."
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        text: "Jangan berantakan terus dong, dari kemarin selalu ada aja alat tulis yang gelinding ke arahku."
+      },
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        text: "...Eh, jangan lihat gambar di pojok bukuku! Itu bukan gambar kucing... ya memang kucing sih, tapi masih jelek!"
+      }
+    ],
+    choices: [
+      { text: "“Lucu kok kucingnya! Mirip gantungan di tasmu.”", next: "class_am_praise", aff: 2, pout: 0 },
+      { text: "“Makasih sudah ambilin penghapusnya, Lilith.”", next: "class_am_thanks", aff: 1, pout: 0 },
+      { text: "“Kalau ketahuan guru, aku bilang itu kucing kesayanganmu ya.”", next: "class_am_tease", aff: 0, pout: 2 }
+    ]
+  },
+
+  class_am_praise: {
+    clock: "09:50 · PELAJARAN PAGI",
+    icon: "📚",
+    bg: "bg_classroom",
+    expr: "happy",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        anim: "bounce",
+        emote: "♥",
+        text: "S-serius lucu? Ehehe... ya iyalah, modelnya aja gantungan kesayanganku!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        text: "Nanti kalau aku ada waktu, aku bikinin satu sketsa kucing juga buat di bukumu... sebagai teman!"
+      }
+    ],
+    next: "lunch"
+  },
+
+  class_am_thanks: {
+    clock: "09:50 · PELAJARAN PAGI",
+    icon: "📚",
+    bg: "bg_classroom",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Iya, sama-sama. Makanya lain kali ditaruh di tempat pensil yang bener."
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "Eh, tapi lumayan sih jadi nggak terlalu bosan nungguin bel istirahat."
+      }
+    ],
+    next: "lunch"
+  },
+
+  class_am_tease: {
+    clock: "09:50 · PELAJARAN PAGI",
+    icon: "📚",
+    bg: "bg_classroom",
+    expr: "pout",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        anim: "pout",
+        emote: "💢",
+        text: "Eh jangan dong!! Nanti aku disuruh maju ke depan!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        text: "Kalau sampai aku kena marah, kamu wajib traktir roti melon di kantin pas istirahat nanti, titik!"
+      }
+    ],
+    next: "lunch"
+  },
+
+  lunch: {
+    clock: "12:15 · ISTIRAHAT MAKAN SIANG",
+    icon: "🍱",
+    bg: "bg_classroom",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Bel istirahat berbunyi nyaring! Suasana kelas langsung ramai oleh tawa teman-teman yang pergi ke kantin."
+      },
+      {
+        speaker: "Narator",
+        text: "Kamu dan Lilith memilih tetap duduk dekat jendela sambil membuka kotak bekal masing-masing."
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "Akhirnya istirahat juga! Perutku sudah bunyi dari pelajaran kedua tadi tahu."
+      },
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "✨",
+        voice: "v_lunch",
+        jp: "ねぇ、そのお弁当……ちょっと美味しそう。……な、何よ、じろじろ見ないでよ！一口だけなら……交換してもいいけど。",
+        text: "Hei, bekalmu itu... kelihatan enak banget. ...A-apaan sih, jangan lihatin gitu! Kalau cuma satu gigitan... boleh deh kita tukeran."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Di bekalku hari ini ada sosis gurita sama stroberi segar. Tapi aku cuma mau bagi ke orang yang benar-benar menghargainya!"
+      }
+    ],
+    choices: [
+      { text: "Bagi potongan tamagoyaki favoritmu dengan senang hati.", next: "lunch_happy", aff: 2, pout: 0 },
+      { text: "“Boleh! Aku tukar dengan lauk kesukaanku, tapi stroberinya buat kamu semua.”", next: "lunch_sweet", aff: 3, pout: 0 },
+      { text: "Goda dia: “Aaaa~ sini aku suapin biar makin enak!”", next: "lunch_shy", aff: 1, pout: 2 }
+    ]
+  },
+
+  lunch_happy: {
+    clock: "12:30 · ISTIRAHAT MAKAN SIANG",
+    icon: "🍱",
+    bg: "bg_classroom",
+    expr: "happy",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        anim: "bounce",
+        emote: "♥",
+        text: "Mmm~! Tamagoyaki ini manis banget, pas banget di lidah!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Nih, ambil satu sosis guritanya. Jangan dibilang aku pelit ya!"
+      }
+    ],
+    next: "afternoon"
+  },
+
+  lunch_sweet: {
+    clock: "12:30 · ISTIRAHAT MAKAN SIANG",
+    icon: "🍱",
+    bg: "bg_classroom",
+    expr: "blush",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "😳",
+        text: "Eh... kamu rela stroberinya buat aku semua? P-padahal kan buah favoritmu juga..."
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "Kalau gitu... satu stroberi paling merah aku kasih buat kamu deh! Ini keputusan final!"
+      }
+    ],
+    next: "afternoon"
+  },
+
+  lunch_shy: {
+    clock: "12:30 · ISTIRAHAT MAKAN SIANG",
+    icon: "🍱",
+    bg: "bg_classroom",
+    expr: "blush",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "😳",
+        text: "S-suapin apaan?! Malu tahu dilihatin anak kelas yang lewat!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        text: "Taruh aja di kotak bekalku, baka! ...T-tapi makasih ya, rasanya tetap enak kok."
+      }
+    ],
+    next: "afternoon"
+  },
+
+  afternoon: {
+    clock: "14:00 · PELAJARAN SIANG",
+    icon: "🌤️",
+    bg: "bg_classroom",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Sinar matahari siang mulai condong menyinari lantai kayu kelas. Suara kipas angin dan penjelasan guru terdengar seperti lagu pengantar tidur."
+      },
+      {
+        speaker: "Narator",
+        text: "Di sebelahmu, kepala Lilith mulai mengangguk pelan beberapa kali sebelum ia tersentak bangun."
+      },
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        anim: "pout",
+        emote: "💤",
+        voice: "v_sleepy",
+        jp: "ふぁ……午後の授業、ちょっと眠くなっちゃうね……。あ、ちょっと！笑いながら見てないで、ノート写させてよ、ばかぁ。",
+        text: "Huaah... pelajaran siang gini bikin agak ngantuk ya... Eh, hei! Jangan lihat sambil ketawa gitu, pinjamin catatanmu dong, baka!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Lagian kan tadi kita cuma nggak fokus sebentar... Bagian yang di papan tulis tadi aku ketinggalan dua baris."
+      }
+    ],
+    choices: [
+      { text: "Geser buku catatanmu lebih dekat supaya dia mudah menyalin.", next: "aft_help", aff: 2, pout: 0 },
+      { text: "Bisikkan pelan: “Kalau masih ngantuk, aku bangunin kalau guru menoleh.”", next: "aft_protect", aff: 3, pout: 0 },
+      { text: "“Boleh pinjam, tapi sepulang sekolah temani aku ke kafe ya!”", next: "aft_deal", aff: 1, pout: 1 }
+    ]
+  },
+
+  aft_help: {
+    clock: "14:15 · PELAJARAN SIANG",
+    icon: "🌤️",
+    bg: "bg_classroom",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "Wah, tulisanmu lumayan rapi juga ternyata. Oke deh, hari ini aku akui kamu bisa diandalkan!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        text: "...Ehm, maksudku lumayan bisa diandalkan sebagai teman!"
+      }
+    ],
+    next: "after_school_pack"
+  },
+
+  aft_protect: {
+    clock: "14:15 · PELAJARAN SIANG",
+    icon: "🌤️",
+    bg: "bg_classroom",
+    expr: "blush",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "😳",
+        text: "K-kamu baik banget sih... tapi kalau aku tidur beneran nanti dikira pemalas!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Ya udah, lima menit aja ya... kalau guru manggil namaku, langsung senggol sikuku!"
+      }
+    ],
+    next: "after_school_pack"
+  },
+
+  aft_deal: {
+    clock: "14:15 · PELAJARAN SIANG",
+    icon: "🌤️",
+    bg: "bg_classroom",
+    expr: "pout",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        anim: "pout",
+        emote: "💢",
+        text: "Ih, dasar perhitungan! Padahal cuma pinjam catatan dua baris!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "...Ya udah deh, kebetulan aku juga lagi pengen es latte sama kue stroberi di kafe langganan."
+      }
+    ],
+    next: "after_school_pack"
+  },
+
+  after_school_pack: {
+    clock: "15:20 · BEL PULANG",
+    icon: "🔔",
+    bg: "bg_classroom",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Akhirnya bel pulang berbunyi! Sinar sore mulai memerah lembut di jendela. Kalian berdua membereskan buku ke dalam tas."
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "Huaa, akhirnya selesai juga hari ini! Bahuku lumayan pegal gara-gara nulis banyak."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Eh, mampir sebentar ke kafe dekat pantai yuk? Cuma sebentar kok sebelum pulang."
+      }
+    ],
+    next: "cafe_stop"
+  },
+
+  cafe_stop: {
+    clock: "15:50 · KAFE LANGGANAN",
+    icon: "🧋",
+    bg: "bg_cafe",
+    expr: "happy",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Lonceng pintu kafe berbunyi lembut. Aroma kopi susu dan kue hangat langsung menyambut kalian berdua."
+      },
+      {
+        speaker: "Narator",
+        text: "Kalian duduk di meja dekat jendela. Sepotong kue stroberi dan dua gelas es latte tersaji di hadapan kalian."
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        anim: "bounce",
+        emote: "🍰",
+        text: "Kue stroberi di sini memang nggak pernah gagal! Lihat nih krimnya lembut banget."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "...Ngomong-ngomong, hari ini terasa lebih menyenangkan dibanding hari-hari biasanya. Mungkin karena ada teman ngobrol terus dari pagi."
+      }
+    ],
+    choices: [
+      { text: "“Aku juga senang banget bisa ngobrol sama kamu seharian ini.”", next: "cafe_sweet", aff: 3, pout: 0 },
+      { text: "“Mau tambah satu potong kue stroberi lagi buat kamu?”", next: "cafe_cake", aff: 2, pout: 0 },
+      { text: "“Cie, akhirnya ngaku juga kalau suka bareng aku.”", next: "cafe_tease", aff: 0, pout: 2 }
+    ]
+  },
+
+  cafe_sweet: {
+    clock: "16:10 · KAFE LANGGANAN",
+    icon: "🧋",
+    bg: "bg_cafe",
+    expr: "blush",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "♥",
+        text: "B-berhenti ngomong kalimat manis pas aku lagi minum es latte! Hampir aja keselek!"
+      },
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        text: "...Tapi iya, aku juga senang banget hari ini."
+      }
+    ],
+    next: "terrace_breeze"
+  },
+
+  cafe_cake: {
+    clock: "16:10 · KAFE LANGGANAN",
+    icon: "🧋",
+    bg: "bg_cafe",
+    expr: "happy",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        anim: "bounce",
+        emote: "✨",
+        text: "Wah, jangan gitu dong, nanti aku dikira rakus! ...Tapi kalau dibagi berdua, aku mau banget."
+      }
+    ],
+    next: "terrace_breeze"
+  },
+
+  cafe_tease: {
+    clock: "16:10 · KAFE LANGGANAN",
+    icon: "🧋",
+    bg: "bg_cafe",
+    expr: "pout",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "pout",
+        anim: "pout",
+        emote: "💢",
+        text: "B-bukan berarti gitu ya! Aku cuma bilang lumayan! Dasar ke-PD-an banget sih!"
+      }
+    ],
+    next: "terrace_breeze"
+  },
+
+  terrace_breeze: {
+    clock: "16:35 · TERAS TEPI LAUT",
+    icon: "🌊",
+    bg: "bg_terrace",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Setelah keluar dari kafe, kalian berhenti sejenak di teras tepi laut. Angin pantai bertiup lembut membawa aroma laut dan kelopak sakura."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Lihat deh ombaknya berkilau banget kena cahaya matahari sore. Pemandangan kayak gini bikin lupa sama PR dan ujian."
+      },
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        text: "Kalau suatu hari kita sudah sibuk masing-masing... kamu masih mau mampir ke tempat ini bareng aku nggak?"
+      }
+    ],
+    choices: [
+      { text: "“Pasti. Tempat ini bakal selalu jadi tempat kumpul kita.”", next: "sunset", aff: 2, pout: 0 },
+      { text: "“Ayo foto bareng dulu di sini biar nggak lupa.”", next: "sunset", aff: 3, pout: 0 },
+      { text: "“Kalau kamu nggak ngambek mulu, pasti aku ajak terus~”", next: "sunset", aff: 0, pout: 2 }
+    ]
+  },
+
+  sunset: {
+    clock: "17:10 · JALAN PULANG SENJA",
+    icon: "🌅",
+    bg: "bg_sunset",
+    expr: "neutral",
+    lines: [
+      {
+        speaker: "Narator",
+        text: "Langit perlahan berubah menjadi jingga dan merah muda keemasan. Perlintasan kereta di tepi laut tampak tenang di bawah cahaya senja."
+      },
+      {
+        speaker: "Narator",
+        text: "Langkah kaki kalian terasa semakin pelan—seolah tak ada satu pun dari kalian berdua yang ingin hari ini cepat berakhir."
+      },
+      {
+        speaker: "Lilith",
+        expr: "blush",
+        anim: "blush",
+        emote: "🌸",
+        voice: "v_sunset",
+        jp: "……今日も、いっぱい話せたね。……えっと、また明日も、こうして一緒に帰ろうよ。……ね、約束だからね。",
+        text: "...Hari ini juga kita bisa ngobrol banyak ya. ...Anu, besok juga... ayo pulang bareng kayak gini lagi ya. ...Ya, sudah janji lho."
+      },
+      {
+        speaker: "Lilith",
+        expr: "neutral",
+        text: "Sampai di persimpangan depan sudah saatnya kita pisah arah... Jadi, apa jawabanmu?"
+      }
+    ],
+    choices: [
+      { text: "“Janji! Besok pagi aku tunggu di gerbang jam 7.”", next: "end_scene", aff: 3, pout: 0 },
+      { text: "“Janji, dan besok aku bawain stroberi manis buat kamu.”", next: "end_scene", aff: 2, pout: 0 },
+      { text: "“Janji, asal besok kamu nggak ngambek duluan ya~”", next: "end_scene", aff: 1, pout: 2 }
+    ]
+  },
+
+  end_scene: {
+    clock: "17:30 · SENJA TEPI LAUT",
+    icon: "🌅",
+    bg: "bg_sunset",
+    expr: "happy",
+    lines: [
+      {
+        speaker: "Lilith",
+        expr: "happy",
+        anim: "bounce",
+        emote: "♥",
+        text: "Ehehe... iya, iya! Sampai jumpa besok ya, temanku yang paling nyebelin tapi paling bikin nyaman!"
+      },
+      {
+        speaker: "Narator",
+        text: "Lilith melambaikan tangannya dengan senyum paling cerah hari ini sebelum berlari kecil pulang menembus cahaya senja."
+      }
+    ],
+    ending: true
+  }
+};
+
+// State
+const state = {
+  sceneId: "morning",
+  lineIdx: 0,
+  aff: 0,
+  pout: 0,
+  voiceOn: true,
+  bgmOn: true,
+  jpOn: true,
+  typing: false,
+  typeTimer: null,
+  fullText: "",
+  lastVoice: null,
+  activeAudio: null,
+  log: []
+};
+
+// DOM
+const bgs = {
+  bg_gate: document.getElementById("bg-gate"),
+  bg_classroom: document.getElementById("bg-classroom"),
+  bg_cafe: document.getElementById("bg-cafe"),
+  bg_terrace: document.getElementById("bg-terrace"),
+  bg_sunset: document.getElementById("bg-sunset")
+};
+const sprites = {
+  neutral: document.getElementById("spr-neutral"),
+  pout: document.getElementById("spr-pout"),
+  blush: document.getElementById("spr-blush"),
+  happy: document.getElementById("spr-happy")
+};
+const spriteWrap = document.getElementById("sprite-wrap");
+const emotePop = document.getElementById("emote-pop");
+const clockIcon = document.getElementById("clock-icon");
+const clockLabel = document.getElementById("clock-label");
+const titleScreen = document.getElementById("title-screen");
+const dialogueLayer = document.getElementById("dialogue-layer");
+const dialogueBox = document.getElementById("dialogue-box");
+const speakerName = document.getElementById("speaker-name");
+const dialogueJp = document.getElementById("dialogue-jp");
+const dialogueText = document.getElementById("dialogue-text");
+const nextInd = document.getElementById("next-ind");
+const choicesBox = document.getElementById("choices-container");
+const statLine = document.getElementById("stat-line");
+const btnReplay = document.getElementById("btn-replay");
+
+Object.keys(bgs).forEach((k) => { bgs[k].style.backgroundImage = `url('${ASSETS[k]}')`; });
+Object.keys(sprites).forEach((k) => { sprites[k].src = ASSETS[`lilith_${k}`]; });
+
+// Gentle Music Box BGM
+let audioCtx = null, bgmTimer = null, bgmStep = 0;
+const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46, 523.25, 659.25, 783.99, 1046.5];
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  if (audioCtx && !bgmTimer && state.bgmOn) {
+    bgmTimer = setInterval(() => {
+      if (!state.bgmOn) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = notes[bgmStep++ % notes.length];
+      const vol = state.activeAudio ? 0.007 : 0.017;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.9);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.95);
+    }, 620);
+  }
+}
+
+function stopVoice() {
+  if (state.activeAudio) { state.activeAudio.pause(); state.activeAudio.currentTime = 0; state.activeAudio = null; }
+  btnReplay.classList.remove("playing");
+  spriteWrap.classList.remove("speaking");
+}
+
+function playVoice(key) {
+  stopVoice();
+  if (!key || !ASSETS[key]) { btnReplay.classList.add("hidden"); state.lastVoice = null; return; }
+  state.lastVoice = key;
+  btnReplay.classList.remove("hidden");
+  if (!state.voiceOn) return;
+  const a = new Audio(ASSETS[key]);
+  a.volume = 0.96;
+  state.activeAudio = a;
+  btnReplay.classList.add("playing");
+  spriteWrap.classList.add("speaking");
+  a.addEventListener("ended", () => { btnReplay.classList.remove("playing"); spriteWrap.classList.remove("speaking"); state.activeAudio = null; });
+  a.play().catch(() => { btnReplay.classList.remove("playing"); spriteWrap.classList.remove("speaking"); state.activeAudio = null; });
+}
+
+function setBg(name) { Object.keys(bgs).forEach((k) => bgs[k].classList.toggle("active", k === name)); }
+function setExpr(expr, anim) {
+  Object.keys(sprites).forEach((k) => sprites[k].classList.toggle("active", k === expr));
+  spriteWrap.classList.remove("anim-bounce", "anim-pout", "anim-blush");
+  if (anim) { void spriteWrap.offsetWidth; spriteWrap.classList.add(`anim-${anim}`); }
+}
+let emoteTimer = null;
+function showEmote(sym) {
+  if (emoteTimer) clearTimeout(emoteTimer);
+  if (!sym) { emotePop.classList.remove("show"); return; }
+  emotePop.textContent = sym;
+  emotePop.classList.add("show");
+  emoteTimer = setTimeout(() => emotePop.classList.remove("show"), 1500);
+}
+function updateStats() { statLine.textContent = `♥ Kedekatan: ${state.aff} · 💢 Ngambek: ${state.pout}`; }
+
+function startScene(id) {
+  const s = SCENES[id];
+  if (!s) return;
+  state.sceneId = id;
+  state.lineIdx = 0;
+  clockIcon.textContent = s.icon;
+  clockLabel.textContent = s.clock;
+  setBg(s.bg);
+  setExpr(s.expr);
+  choicesBox.classList.add("hidden");
+  choicesBox.innerHTML = "";
+  showLine();
+}
+
+function showLine() {
+  if (state.typeTimer) { clearInterval(state.typeTimer); state.typeTimer = null; }
+  const line = SCENES[state.sceneId].lines[state.lineIdx];
+  if (!line) return;
+  if (line.expr) setExpr(line.expr, line.anim);
+  showEmote(line.emote || null);
+  speakerName.textContent = line.speaker;
+  speakerName.className = "speaker-name " + (line.speaker === "Lilith" ? "lilith" : "narrator");
+  dialogueJp.textContent = (state.jpOn && line.jp) ? line.jp : "";
+  state.log.push({ speaker: line.speaker, jp: line.jp || "", text: line.text });
+  playVoice(line.voice || null);
+
+  state.fullText = line.text;
+  state.typing = true;
+  dialogueText.textContent = "";
+  nextInd.classList.remove("visible");
+  let i = 0;
+  state.typeTimer = setInterval(() => {
+    i++;
+    dialogueText.textContent = state.fullText.slice(0, i);
+    if (i >= state.fullText.length) finishTyping();
+  }, 22);
+}
+
+function finishTyping() {
+  if (state.typeTimer) { clearInterval(state.typeTimer); state.typeTimer = null; }
+  state.typing = false;
+  dialogueText.textContent = state.fullText;
+  const s = SCENES[state.sceneId];
+  if (state.lineIdx === s.lines.length - 1 && s.choices) {
+    choicesBox.innerHTML = "";
+    s.choices.forEach((c) => {
+      const b = document.createElement("button");
+      b.className = "choice-btn";
+      b.type = "button";
+      b.textContent = c.text;
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.aff += c.aff;
+        state.pout += c.pout;
+        updateStats();
+        startScene(c.next);
+      });
+      choicesBox.appendChild(b);
+    });
+    choicesBox.classList.remove("hidden");
+  } else {
+    nextInd.classList.add("visible");
+  }
+}
+
+function advance() {
+  if (!titleScreen.classList.contains("hidden")) return;
+  if (!choicesBox.classList.contains("hidden")) return;
+  if (document.querySelector(".modal-bg.open")) return;
+  if (state.typing) { finishTyping(); return; }
+  const s = SCENES[state.sceneId];
+  if (state.lineIdx < s.lines.length - 1) { state.lineIdx++; showLine(); }
+  else if (s.next) { startScene(s.next); }
+  else if (s.ending) { showEnd(); }
+}
+
+function showEnd() {
+  let title, desc;
+  if (state.aff >= 12) {
+    title = "Ending I · Lebih Dari Sekadar Teman?";
+    desc = "Sepanjang hari penuh dari gerbang sekolah hingga jalan senja tepi laut, Lilith hampir selalu tersipu dan tersenyum hangat. Katanya sih kalian teman... tapi tatapannya berkata lebih.";
+  } else if (state.pout >= 5) {
+    title = "Ending II · Partner Ngambek Favorit";
+    desc = "Berkali-kali kamu sukses bikin Lilith cemberut dan mengomel lucu, tapi anehnya dia tetap menunggu dan pulang bareng kamu sampai senja!";
+  } else {
+    title = "Ending III · Sahabat Paling Spesial";
+    desc = "Hari sekolah yang tenang, hangat, dan penuh tawa. Dari berbagi bekal hingga minum es latte di kafe, kalian berdua siap menyambut hari esok bersama lagi.";
+  }
+  document.getElementById("end-title").textContent = title;
+  document.getElementById("end-desc").textContent = desc;
+  document.getElementById("end-stats").textContent = `♥ Kedekatan: ${state.aff} · 💢 Ngambek: ${state.pout}`;
+  document.getElementById("end-modal").classList.add("open");
+}
+
+function reset(toTitle) {
+  stopVoice();
+  showEmote(null);
+  state.aff = 0; state.pout = 0; state.log = [];
+  updateStats();
+  document.querySelectorAll(".modal-bg").forEach((m) => m.classList.remove("open"));
+  if (toTitle) {
+    setBg("bg_gate"); setExpr("neutral");
+    clockIcon.textContent = "🌸"; clockLabel.textContent = "07:10 · GERBANG SEKOLAH";
+    dialogueLayer.classList.add("hidden"); titleScreen.classList.remove("hidden");
+  } else {
+    titleScreen.classList.add("hidden"); dialogueLayer.classList.remove("hidden");
+    startScene("morning");
+  }
+}
+
+// Events
+document.getElementById("btn-start").addEventListener("click", () => { ensureAudio(); reset(false); });
+document.getElementById("btn-restart").addEventListener("click", () => { ensureAudio(); reset(false); });
+document.getElementById("btn-to-title").addEventListener("click", () => reset(true));
+dialogueBox.addEventListener("click", (e) => { if (!e.target.closest("#btn-replay")) { ensureAudio(); advance(); } });
+window.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { if (titleScreen.classList.contains("hidden") && !document.querySelector(".modal-bg.open")) { e.preventDefault(); advance(); } } });
+btnReplay.addEventListener("click", (e) => { e.stopPropagation(); ensureAudio(); if (state.lastVoice) { const prev = state.voiceOn; state.voiceOn = true; playVoice(state.lastVoice); state.voiceOn = prev; } });
+
+document.getElementById("btn-voice").addEventListener("click", (e) => { state.voiceOn = !state.voiceOn; e.currentTarget.classList.toggle("active", state.voiceOn); if (!state.voiceOn) stopVoice(); });
+document.getElementById("btn-bgm").addEventListener("click", (e) => { ensureAudio(); state.bgmOn = !state.bgmOn; e.currentTarget.classList.toggle("active", state.bgmOn); });
+document.getElementById("btn-jp").addEventListener("click", (e) => { state.jpOn = !state.jpOn; e.currentTarget.classList.toggle("active", state.jpOn); const l = SCENES[state.sceneId]?.lines[state.lineIdx]; dialogueJp.textContent = (state.jpOn && l && l.jp) ? l.jp : ""; });
+
+function openProfile() { document.getElementById("profile-modal").classList.add("open"); }
+document.getElementById("btn-profile").addEventListener("click", openProfile);
+document.getElementById("btn-title-profile").addEventListener("click", openProfile);
+
+document.getElementById("btn-log").addEventListener("click", () => {
+  const list = document.getElementById("log-list");
+  list.innerHTML = state.log.length ? "" : `<div style="text-align:center;color:var(--text-muted);">Belum ada dialog hari ini.</div>`;
+  state.log.forEach((it) => {
+    const d = document.createElement("div");
+    d.className = "log-item";
+    d.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--pink);">${it.speaker}</div>${it.jp ? `<div style="font-size:11.5px;color:var(--text-jp);">${it.jp}</div>` : ""}<div>${it.text}</div>`;
+    list.appendChild(d);
+  });
+  document.getElementById("log-modal").classList.add("open");
+});
+
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.close).classList.remove("open")));
+document.querySelectorAll(".modal-bg").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); }));
+
+// Sakura petals canvas
+const canvas = document.getElementById("petals"), ctx = canvas.getContext("2d");
+const petals = [];
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener("resize", resize); resize();
+for (let i = 0; i < 24; i++) petals.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, s: 4 + Math.random() * 5, vx: 0.35 + Math.random() * 0.5, vy: 0.5 + Math.random() * 0.75, rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 0.03, a: 0.35 + Math.random() * 0.45 });
+function loop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const p of petals) {
+    p.x += p.vx + Math.sin(p.y * 0.015) * 0.3; p.y += p.vy; p.rot += p.vrot;
+    if (p.y > canvas.height + 16) { p.y = -16; p.x = Math.random() * canvas.width; }
+    if (p.x > canvas.width + 16) p.x = -16;
+    ctx.save(); ctx.globalAlpha = p.a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = "#ffb7cc"; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+window.onload = () => { loop(); updateStats(); };
+</script>
+<a href="./index.html" style="position:fixed;bottom:10px;left:10px;z-index:99;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.75);color:#3a222c;font-size:11px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.12);">⌂ Menu</a>
+</body>
+</html>

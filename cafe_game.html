@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#e45c82" />
+<link rel="apple-touch-icon" href="./assets/icon-192.png" />
+<title>Kafe Sore Lilith — Game</title>
+<style>
+  :root {
+    --cream: #fff9fb;
+    --surface: rgba(255, 250, 252, 0.9);
+    --surface-solid: #fff7fa;
+    --border: rgba(226, 118, 148, 0.34);
+    --border-strong: rgba(226, 118, 148, 0.65);
+    --text: #3a2630;
+    --text-muted: #7e5c6b;
+    --text-jp: #b5657d;
+    --pink: #e45c82;
+    --pink-dark: #cf456c;
+    --pink-soft: rgba(228, 92, 130, 0.14);
+    --pink-glow: rgba(235, 110, 148, 0.42);
+    --gold: #e0a043;
+    --mint: #3fb08f;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #f9eaf0;
+    color: var(--text);
+    font-family: "Inter", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  #game-root {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.85s ease;
+    z-index: 1;
+  }
+  .bg-layer.active { opacity: 1; }
+
+  #bg-soften {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(255, 242, 247, 0.68) 0%, rgba(255, 250, 252, 0.06) 44%, rgba(255, 250, 252, 0.2) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #petals {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Character Stage */
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 4;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .sprite-wrap {
+    position: relative;
+    height: 88dvh;
+    max-height: 920px;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: gentle-float 4.6s ease-in-out infinite;
+    transition: filter 0.3s ease;
+    pointer-events: none;
+  }
+  .sprite-wrap.tappable {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .sprite-wrap.speaking {
+    filter: drop-shadow(0 0 18px rgba(255, 190, 210, 0.65));
+  }
+  .sprite-wrap.anim-bounce {
+    animation: cute-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), gentle-float 4.6s ease-in-out 0.5s infinite;
+  }
+  .sprite-wrap.anim-pout {
+    animation: pout-shake 0.45s ease-in-out, gentle-float 4.6s ease-in-out 0.45s infinite;
+  }
+  .sprite-wrap.anim-blush {
+    animation: shy-shiver 0.48s ease-in-out, gentle-float 4.6s ease-in-out 0.48s infinite;
+  }
+
+  @keyframes gentle-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes cute-bounce {
+    0% { transform: translateY(0); }
+    35% { transform: translateY(-20px) scale(1.03); }
+    70% { transform: translateY(3px) scale(0.99); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes pout-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px) rotate(-1.4deg); }
+    45% { transform: translateX(9px) rotate(1.4deg); }
+    70% { transform: translateX(-5px) rotate(-0.6deg); }
+  }
+  @keyframes shy-shiver {
+    0%, 100% { transform: translateY(0); }
+    25% { transform: translateY(5px) scale(0.985); }
+    55% { transform: translateX(-4px) translateY(3px); }
+    80% { transform: translateX(4px) translateY(1px); }
+  }
+
+  .sprite-img {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    filter: drop-shadow(0 14px 28px rgba(120, 70, 90, 0.28));
+  }
+  .sprite-img.active { opacity: 1; }
+
+  /* Floating feedback */
+  .float-fx {
+    position: fixed;
+    pointer-events: none;
+    z-index: 50;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--pink);
+    text-shadow: 0 2px 8px #fff;
+    animation: floatUp 0.9s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+    100% { opacity: 0; transform: translate(-50%, -64px) scale(1.2); }
+  }
+
+  /* Speech Bubble near Lilith */
+  #speech-bubble {
+    position: absolute;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 560px);
+    padding: 11px 16px;
+    border-radius: 16px;
+    border: 1.5px solid var(--border-strong);
+    background: rgba(255, 252, 253, 0.93);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(120, 60, 85, 0.16);
+    z-index: 16;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+  #speech-bubble.show { opacity: 1; }
+  #bubble-jp {
+    font-size: 11.5px;
+    color: var(--text-jp);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  #bubble-id {
+    font-size: 13.5px;
+    color: var(--text);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* Top HUD */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    z-index: 25;
+    background: linear-gradient(to bottom, rgba(255, 245, 249, 0.78), transparent);
+    pointer-events: none;
+  }
+  #hud > * { pointer-events: auto; }
+
+  .hud-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 252, 253, 0.88);
+    backdrop-filter: blur(8px);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(120, 70, 90, 0.08);
+  }
+  .pill span.accent { color: var(--pink); }
+
+  .hud-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .hud-btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 252, 253, 0.88);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
+  }
+  .hud-btn.active {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
+  }
+
+  /* Title Screen */
+  #title-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 28px 20px 8vh;
+    background: linear-gradient(to top, rgba(255, 238, 245, 0.94) 0%, rgba(255, 246, 250, 0.45) 45%, rgba(255, 250, 252, 0.1) 100%);
+    text-align: center;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #title-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.9);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--pink);
+    margin-bottom: 8px;
+  }
+  .title-main {
+    font-size: clamp(30px, 5vw, 50px);
+    font-weight: 800;
+    color: #3a222c;
+    text-shadow: 0 4px 18px #fff;
+    margin-bottom: 4px;
+  }
+  .title-main span { color: var(--pink); }
+  .title-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    max-width: 440px;
+    line-height: 1.45;
+    margin-bottom: 18px;
+  }
+  .btn-primary {
+    padding: 13px 36px;
+    border-radius: 999px;
+    border: none;
+    background: var(--pink);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 26px var(--pink-glow);
+    transition: transform 0.18s, background 0.18s;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    background: var(--pink-dark);
+  }
+  .best-tag {
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* Active Game Tray (bottom interactive panel) */
+  #panel-layer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 12px clamp(12px, 3vw, 28px) clamp(14px, 2.6vh, 24px);
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .panel {
+    width: 100%;
+    max-width: 720px;
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    border: 2px solid var(--border-strong);
+    border-radius: 22px;
+    padding: 16px 18px;
+    box-shadow: 0 16px 40px rgba(120, 60, 85, 0.22);
+    pointer-events: auto;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel.active { display: flex; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .phase-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pink);
+  }
+  .timer-bar {
+    flex: 1;
+    max-width: 240px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(228, 92, 130, 0.16);
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff99b8, var(--pink));
+    transition: width 0.08s linear;
+  }
+
+  /* Phase 1: Order Request */
+  .order-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px dashed var(--border-strong);
+  }
+  .order-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
+  }
+  .order-chip.done {
+    background: #e9faf4;
+    border-color: var(--mint);
+    color: #21735b;
+    text-decoration: line-through;
+    opacity: 0.75;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 8px;
+  }
+  .menu-btn {
+    border: 1.5px solid var(--border);
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    box-shadow: 0 4px 12px rgba(120, 60, 85, 0.08);
+    transition: transform 0.14s, border-color 0.14s, background 0.14s;
+  }
+  .menu-btn .emoji { font-size: 24px; }
+  .menu-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--pink);
+    background: #fff4f8;
+  }
+  .menu-btn:active { transform: scale(0.96); }
+
+  /* Phase 2: Timing Heart Bar */
+  .timing-track {
+    position: relative;
+    width: 100%;
+    height: 36px;
+    border-radius: 999px;
+    background: #f5e2ea;
+    border: 2px solid var(--border-strong);
+    overflow: hidden;
+  }
+  .sweet-zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: linear-gradient(90deg, rgba(255, 190, 210, 0.85), rgba(228, 92, 130, 0.55), rgba(255, 190, 210, 0.85));
+    border-left: 2px solid var(--pink);
+    border-right: 2px solid var(--pink);
+  }
+  .timing-cursor {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 22px;
+    filter: drop-shadow(0 2px 6px rgba(228, 92, 130, 0.6));
+  }
+  .timing-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Phase 3: Headpat */
+  .pat-box {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .pat-meter {
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(228, 92, 130, 0.16);
+    overflow: hidden;
+  }
+  .pat-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff99b8, #e45c82);
+    border-radius: 999px;
+    transition: width 0.15s ease;
+  }
+
+  /* Result Modal */
+  #result-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(58, 34, 44, 0.45);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  #result-modal.open { opacity: 1; visibility: visible; }
+  .result-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface-solid);
+    border: 2px solid var(--border-strong);
+    border-radius: 24px;
+    padding: 26px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 24px 60px rgba(90, 40, 65, 0.28);
+  }
+  .rank-circle {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(135deg, #ff8fb1, var(--pink));
+    box-shadow: 0 10px 26px var(--pink-glow);
+  }
+  .result-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .result-stats .label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .result-stats .val { font-size: 18px; color: var(--pink); font-weight: 800; }
+
+  @media (max-width: 640px) {
+    .sprite-wrap { height: 78dvh; }
+    .hud-btn span.lbl { display: none; }
+    .menu-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <div id="bg-cafe" class="bg-layer active"></div>
+  <div id="bg-terrace" class="bg-layer"></div>
+  <div id="bg-soften"></div>
+  <canvas id="petals"></canvas>
+
+  <!-- Character Stage -->
+  <div id="stage">
+    <div id="sprite-wrap" class="sprite-wrap" role="button" tabindex="0" aria-label="Elus kepala Lilith">
+      <img id="spr-neutral" class="sprite-img active" alt="Lilith tersenyum lembut" />
+      <img id="spr-pout" class="sprite-img" alt="Lilith ngambek" />
+      <img id="spr-blush" class="sprite-img" alt="Lilith malu-malu" />
+      <img id="spr-happy" class="sprite-img" alt="Lilith bahagia" />
+    </div>
+  </div>
+
+  <!-- Speech Bubble -->
+  <div id="speech-bubble">
+    <div id="bubble-jp"></div>
+    <div id="bubble-id"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="hud">
+    <div class="hud-stats">
+      <div class="pill">Skor: <span id="hud-score" class="accent">0</span></div>
+      <div class="pill">Combo: <span id="hud-combo" class="accent">0x</span></div>
+      <div class="pill">♥ <span id="hud-mood" class="accent">100%</span></div>
+    </div>
+    <nav class="hud-actions">
+      <button id="btn-voice" class="hud-btn active" title="Suara Jepang">🔊 <span class="lbl">Voice</span></button>
+      <button id="btn-bgm" class="hud-btn active" title="Musik Latar">♪ <span class="lbl">BGM</span></button>
+      <button id="btn-replay" class="hud-btn" title="Putar ulang suara">↻ <span class="lbl">Replay</span></button>
+    </nav>
+  </header>
+
+  <!-- Title Screen -->
+  <section id="title-screen">
+    <div class="badge">Mini-Game & Visual Novel</div>
+    <h1 class="title-main">Kafe Sore <span>Lilith</span></h1>
+    <p class="title-sub">Layani pesanan kafe, bujuk Lilith saat dia ngambek dengan timing tepat, lalu beri elusan kepala di teras tepi laut!</p>
+    <button id="btn-start" class="btn-primary">Main Sekarang</button>
+    <div id="best-tag" class="best-tag">Skor Terbaik: 0</div>
+  </section>
+
+  <!-- Interactive Game Panels -->
+  <main id="panel-layer">
+    <!-- Phase 1: Order Rush -->
+    <section id="panel-order" class="panel">
+      <div class="panel-header">
+        <span id="order-title" class="phase-title">Babak 1/3 · Pesanan Lilith</span>
+        <div class="timer-bar"><div id="order-timer" class="timer-fill"></div></div>
+      </div>
+      <div id="order-target" class="order-row"></div>
+      <div id="menu-grid" class="menu-grid"></div>
+    </section>
+
+    <!-- Phase 2: Tsundere Timing Bar -->
+    <section id="panel-timing" class="panel">
+      <div class="panel-header">
+        <span id="timing-title" class="phase-title">Babak 2/3 · Bujuk Lilith!</span>
+        <span id="timing-tries" style="font-size:12px;font-weight:700;color:var(--pink);">1 / 3</span>
+      </div>
+      <div class="timing-track">
+        <div id="sweet-zone" class="sweet-zone"></div>
+        <div id="timing-cursor" class="timing-cursor">💖</div>
+      </div>
+      <div class="timing-info">
+        <span>Tap tombol saat 💖 masuk ke zona pink!</span>
+        <span id="timing-feedback" style="color:var(--pink);"></span>
+      </div>
+      <button id="btn-timing-hit" class="btn-primary" style="width:100%;padding:11px;">Puji / Bujuk Lilith! (Space)</button>
+    </section>
+
+    <!-- Phase 3: Headpat Bonus -->
+    <section id="panel-pat" class="panel">
+      <div class="panel-header">
+        <span class="phase-title">Bonus · Elus Kepala Lilith!</span>
+        <span id="pat-timer" style="font-size:13px;font-weight:800;color:var(--pink);">10s</span>
+      </div>
+      <div class="pat-box">
+        <div style="font-size:13px;font-weight:600;color:var(--text-muted);">Tap langsung gambar Lilith (atau tombol di bawah) untuk dapat bonus skor!</div>
+        <div class="pat-meter"><div id="pat-fill" class="pat-fill"></div></div>
+        <button id="btn-pat-tap" class="btn-primary" style="padding:10px 26px;">Elus Lilith (+Hati)</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Result Modal -->
+  <div id="result-modal" role="dialog" aria-modal="true">
+    <div class="result-card">
+      <div class="badge" style="margin:0 auto;">Kencan Selesai</div>
+      <div id="res-rank" class="rank-circle">S</div>
+      <div id="res-title" style="font-size:21px;font-weight:800;color:var(--text);">Teman Tapi Mesra!</div>
+      <div id="res-msg" style="font-size:13.5px;color:var(--text-muted);line-height:1.5;"></div>
+      <div class="result-stats">
+        <div><div class="label">SKOR</div><div id="res-score" class="val">0</div></div>
+        <div><div class="label">MAX COMBO</div><div id="res-combo" class="val">0x</div></div>
+        <div><div class="label">MOOD</div><div id="res-mood" class="val">100%</div></div>
+      </div>
+      <button id="btn-restart" class="btn-primary" style="width:100%;">Main Lagi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASSETS = {
+  bg_cafe: "./assets/bg_cafe.webp",
+  bg_terrace: "./assets/bg_terrace.webp",
+  lilith_neutral: "./assets/lilith_neutral.webp",
+  lilith_pout: "./assets/lilith_pout.webp",
+  lilith_blush: "./assets/lilith_blush.webp",
+  lilith_happy: "./assets/lilith_happy.webp",
+  v_intro: "./assets/lilith_pro_01_intro.mp3",
+  v_happy: "./assets/lilith_pro_02_happy.mp3",
+  v_pout: "./assets/lilith_pro_03_pout.mp3",
+  v_blush: "./assets/lilith_pro_04_blush.mp3"
+};
+
+const MENU = [
+  { id: "cake", name: "Kue Stroberi", emoji: "🍰" },
+  { id: "latte", name: "Es Latte", emoji: "🧋" },
+  { id: "macaron", name: "Macaron", emoji: "🧁" },
+  { id: "tea", name: "Teh Sakura", emoji: "🍵" },
+  { id: "pudding", name: "Puding", emoji: "🍮" },
+  { id: "parfait", name: "Parfait", emoji: "🍨" }
+];
+
+const VOICE_LINES = {
+  v_intro: {
+    jp: "もう、ちょっと遅いよ。でも……べ、別に待ってたわけじゃないからね。",
+    id: "Ih, kamu agak telat. Tapi b-bukan berarti aku nungguin kamu ya!"
+  },
+  v_happy: {
+    jp: "わあ、これ私の好きなやつだ！えへへ、覚えててくれたんだ。……ありがとね。",
+    id: "Waa, ini kesukaanku! Ehehe, kamu ingat ya... makasih!"
+  },
+  v_pout: {
+    jp: "むう……それはちょっと違うよ。もう、ちゃんと私の話、聞いてた？ぷいっ。",
+    id: "Muu... itu agak salah tahu! Kamu dengerin aku gak sih? Hmph!"
+  },
+  v_blush: {
+    jp: "えっ、急にそんなこと言わないでよ。……も、もう、顔が熱くなっちゃうでしょ。ばか。",
+    id: "Eh, jangan tiba-tiba ngomong gitu! Mukaku jadi panas tahu... baka!"
+  }
+};
+
+// State
+const state = {
+  phase: "title", // title | order | timing | pat | result
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  mood: 100,
+  voiceOn: true,
+  bgmOn: true,
+  activeAudio: null,
+  lastVoice: null,
+  bubbleTimer: null,
+  // Order phase
+  orderRound: 0,
+  orderMaxRounds: 3,
+  targetOrder: [],
+  orderTimeLeft: 12,
+  orderTimerId: null,
+  // Timing phase
+  timingTry: 0,
+  timingMaxTries: 3,
+  cursorPos: 0,
+  cursorDir: 1,
+  cursorSpeed: 1.35,
+  zoneStart: 36,
+  zoneWidth: 26,
+  timingRaf: null,
+  // Pat phase
+  patCount: 0,
+  patTimeLeft: 10,
+  patTimerId: null,
+  bestScore: loadBest()
+};
+
+function loadBest() {
+  try { return Number(localStorage.getItem("lilith_game_best") || 0); } catch (e) { return 0; }
+}
+function saveBest(v) {
+  try { localStorage.setItem("lilith_game_best", String(v)); } catch (e) {}
+}
+
+// DOM
+const bgCafe = document.getElementById("bg-cafe");
+const bgTerrace = document.getElementById("bg-terrace");
+const spriteWrap = document.getElementById("sprite-wrap");
+const sprites = {
+  neutral: document.getElementById("spr-neutral"),
+  pout: document.getElementById("spr-pout"),
+  blush: document.getElementById("spr-blush"),
+  happy: document.getElementById("spr-happy")
+};
+const speechBubble = document.getElementById("speech-bubble");
+const bubbleJp = document.getElementById("bubble-jp");
+const bubbleId = document.getElementById("bubble-id");
+const hudScore = document.getElementById("hud-score");
+const hudCombo = document.getElementById("hud-combo");
+const hudMood = document.getElementById("hud-mood");
+const titleScreen = document.getElementById("title-screen");
+const bestTag = document.getElementById("best-tag");
+const panelOrder = document.getElementById("panel-order");
+const panelTiming = document.getElementById("panel-timing");
+const panelPat = document.getElementById("panel-pat");
+const resultModal = document.getElementById("result-modal");
+
+// Load assets
+bgCafe.style.backgroundImage = `url('${ASSETS.bg_cafe}')`;
+bgTerrace.style.backgroundImage = `url('${ASSETS.bg_terrace}')`;
+sprites.neutral.src = ASSETS.lilith_neutral;
+sprites.pout.src = ASSETS.lilith_pout;
+sprites.blush.src = ASSETS.lilith_blush;
+sprites.happy.src = ASSETS.lilith_happy;
+bestTag.textContent = `Skor Terbaik: ${state.bestScore}`;
+
+// Build static menu grid
+const menuGrid = document.getElementById("menu-grid");
+MENU.forEach((item) => {
+  const btn = document.createElement("button");
+  btn.className = "menu-btn";
+  btn.type = "button";
+  btn.innerHTML = `<span class="emoji">${item.emoji}</span><span>${item.name}</span>`;
+  btn.addEventListener("click", (e) => handleMenuPick(item, e));
+  menuGrid.appendChild(btn);
+});
+
+// Audio Engine (Soft Pastel BGM + SFX + Polished Voice Ducking)
+let audioCtx = null;
+let bgmTimer = null;
+let bgmIdx = 0;
+const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46, 523.25, 659.25, 783.99, 1046.5];
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  if (audioCtx && !bgmTimer && state.bgmOn) startBgm();
+}
+
+function tone(freq, dur = 0.25, vol = 0.04, type = "sine") {
+  if (!audioCtx || !state.bgmOn) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur + 0.04);
+}
+
+function startBgm() {
+  if (bgmTimer) clearInterval(bgmTimer);
+  bgmTimer = setInterval(() => {
+    if (!state.bgmOn) return;
+    const duck = state.activeAudio ? 0.007 : 0.018;
+    tone(notes[bgmIdx % notes.length], 0.85, duck, "sine");
+    bgmIdx++;
+  }, 580);
+}
+
+function sfxSuccess() {
+  tone(587.33, 0.2, 0.05);
+  setTimeout(() => tone(880, 0.3, 0.055), 80);
+}
+function sfxPout() {
+  tone(260, 0.2, 0.05, "triangle");
+  setTimeout(() => tone(196, 0.28, 0.045, "triangle"), 95);
+}
+function sfxPat() {
+  const f = 660 + Math.random() * 240;
+  tone(f, 0.16, 0.04);
+}
+
+function stopVoice() {
+  if (state.activeAudio) {
+    state.activeAudio.pause();
+    state.activeAudio.currentTime = 0;
+    state.activeAudio = null;
+  }
+  spriteWrap.classList.remove("speaking");
+}
+
+function speak(key, customIdText) {
+  stopVoice();
+  const meta = VOICE_LINES[key];
+  if (meta) {
+    state.lastVoice = key;
+    bubbleJp.textContent = meta.jp;
+    bubbleId.textContent = customIdText || meta.id;
+    speechBubble.classList.add("show");
+    if (state.bubbleTimer) clearTimeout(state.bubbleTimer);
+    state.bubbleTimer = setTimeout(() => speechBubble.classList.remove("show"), 5200);
+  }
+  if (!state.voiceOn || !ASSETS[key]) return;
+  const a = new Audio(ASSETS[key]);
+  a.volume = 0.96;
+  state.activeAudio = a;
+  spriteWrap.classList.add("speaking");
+  a.addEventListener("ended", () => {
+    spriteWrap.classList.remove("speaking");
+    state.activeAudio = null;
+  });
+  a.play().catch(() => {
+    spriteWrap.classList.remove("speaking");
+    state.activeAudio = null;
+  });
+}
+
+function setExpr(expr, anim) {
+  Object.keys(sprites).forEach((k) => sprites[k].classList.toggle("active", k === expr));
+  spriteWrap.classList.remove("anim-bounce", "anim-pout", "anim-blush");
+  if (anim) {
+    void spriteWrap.offsetWidth;
+    spriteWrap.classList.add(`anim-${anim}`);
+  }
+}
+
+function setBg(name) {
+  bgCafe.classList.toggle("active", name === "bg_cafe");
+  bgTerrace.classList.toggle("active", name === "bg_terrace");
+}
+
+function spawnFloat(text, x, y, color = "#e45c82") {
+  const el = document.createElement("div");
+  el.className = "float-fx";
+  el.textContent = text;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  el.style.color = color;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 920);
+}
+
+function updateHud() {
+  hudScore.textContent = state.score;
+  hudCombo.textContent = `${state.combo}x`;
+  hudMood.textContent = `${Math.max(0, Math.min(100, Math.round(state.mood)))}%`;
+}
+
+function addScore(pts, x, y) {
+  state.score += pts;
+  updateHud();
+  if (x != null && y != null) spawnFloat(`+${pts}`, x, y);
+}
+
+function hidePanels() {
+  panelOrder.classList.remove("active");
+  panelTiming.classList.remove("active");
+  panelPat.classList.remove("active");
+  spriteWrap.classList.remove("tappable");
+}
+
+function clearGameTimers() {
+  if (state.orderTimerId) { clearInterval(state.orderTimerId); state.orderTimerId = null; }
+  if (state.timingRaf) { cancelAnimationFrame(state.timingRaf); state.timingRaf = null; }
+  if (state.patTimerId) { clearInterval(state.patTimerId); state.patTimerId = null; }
+}
+
+// Start Game
+function startGame() {
+  ensureAudio();
+  clearGameTimers();
+  resultModal.classList.remove("open");
+  titleScreen.classList.add("hidden");
+  state.score = 0;
+  state.combo = 0;
+  state.maxCombo = 0;
+  state.mood = 100;
+  updateHud();
+  setBg("bg_cafe");
+  setExpr("pout", "pout");
+  speak("v_intro");
+  setTimeout(() => startOrderPhase(), 1100);
+}
+
+// === PHASE 1: ORDER RUSH ===
+function startOrderPhase() {
+  state.phase = "order";
+  state.orderRound = 0;
+  hidePanels();
+  panelOrder.classList.add("active");
+  nextOrderRound();
+}
+
+function nextOrderRound() {
+  state.orderRound++;
+  if (state.orderRound > state.orderMaxRounds) {
+    startTimingPhase();
+    return;
+  }
+  document.getElementById("order-title").textContent = `Babak ${state.orderRound}/${state.orderMaxRounds} · Pesanan Lilith`;
+  const count = state.orderRound === 1 ? 2 : 3;
+  const shuffled = [...MENU].sort(() => Math.random() - 0.5).slice(0, count);
+  state.targetOrder = shuffled.map((it) => ({ ...it, done: false }));
+  renderOrderTarget();
+
+  state.orderTimeLeft = 11 - state.orderRound;
+  const maxT = state.orderTimeLeft;
+  const fill = document.getElementById("order-timer");
+  fill.style.width = "100%";
+
+  if (state.orderTimerId) clearInterval(state.orderTimerId);
+  state.orderTimerId = setInterval(() => {
+    state.orderTimeLeft -= 0.1;
+    fill.style.width = `${Math.max(0, (state.orderTimeLeft / maxT) * 100)}%`;
+    if (state.orderTimeLeft <= 0) {
+      clearInterval(state.orderTimerId);
+      state.combo = 0;
+      state.mood = Math.max(20, state.mood - 15);
+      updateHud();
+      sfxPout();
+      setExpr("pout", "pout");
+      speak("v_pout", "Waktunya habis! Aku jadi ngambek nih!");
+      setTimeout(nextOrderRound, 1100);
+    }
+  }, 100);
+}
+
+function renderOrderTarget() {
+  const box = document.getElementById("order-target");
+  box.innerHTML = "";
+  state.targetOrder.forEach((it) => {
+    const chip = document.createElement("div");
+    chip.className = "order-chip" + (it.done ? " done" : "");
+    chip.textContent = `${it.emoji} ${it.name}`;
+    box.appendChild(chip);
+  });
+}
+
+function handleMenuPick(item, e) {
+  if (state.phase !== "order") return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top;
+
+  const match = state.targetOrder.find((it) => !it.done && it.id === item.id);
+  if (match) {
+    match.done = true;
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    state.mood = Math.min(100, state.mood + 5);
+    sfxSuccess();
+    addScore(100 + state.combo * 20, cx, cy);
+    setExpr("happy", "bounce");
+    renderOrderTarget();
+
+    if (state.targetOrder.every((it) => it.done)) {
+      clearInterval(state.orderTimerId);
+      const bonus = Math.round(state.orderTimeLeft * 25);
+      addScore(bonus, window.innerWidth / 2, window.innerHeight * 0.35);
+      speak("v_happy", "Yeay, semua pesananku tepat banget!");
+      setTimeout(nextOrderRound, 1200);
+    }
+  } else {
+    state.combo = 0;
+    state.mood = Math.max(15, state.mood - 12);
+    updateHud();
+    sfxPout();
+    spawnFloat("Salah! 💢", cx, cy, "#d64550");
+    setExpr("pout", "pout");
+    speak("v_pout");
+  }
+}
+
+// === PHASE 2: TIMING HEART BAR ===
+function startTimingPhase() {
+  state.phase = "timing";
+  state.timingTry = 0;
+  hidePanels();
+  panelTiming.classList.add("active");
+  setBg("bg_terrace");
+  setExpr("pout", "pout");
+  speak("v_pout", "Muu... coba bujuk aku dulu dengan timing yang pas!");
+  setupTimingTry();
+}
+
+function setupTimingTry() {
+  state.timingTry++;
+  if (state.timingTry > state.timingMaxTries) {
+    startPatPhase();
+    return;
+  }
+  document.getElementById("timing-tries").textContent = `${state.timingTry} / ${state.timingMaxTries}`;
+  document.getElementById("timing-feedback").textContent = "";
+  state.zoneWidth = 28 - state.timingTry * 4;
+  state.zoneStart = 20 + Math.random() * (60 - state.zoneWidth);
+  state.cursorSpeed = 1.25 + state.timingTry * 0.28;
+  state.cursorPos = 5;
+  state.cursorDir = 1;
+
+  const zone = document.getElementById("sweet-zone");
+  zone.style.left = `${state.zoneStart}%`;
+  zone.style.width = `${state.zoneWidth}%`;
+
+  const cursor = document.getElementById("timing-cursor");
+  if (state.timingRaf) cancelAnimationFrame(state.timingRaf);
+  function loop() {
+    if (state.phase !== "timing") return;
+    state.cursorPos += state.cursorDir * state.cursorSpeed;
+    if (state.cursorPos >= 96) { state.cursorPos = 96; state.cursorDir = -1; }
+    if (state.cursorPos <= 4) { state.cursorPos = 4; state.cursorDir = 1; }
+    cursor.style.left = `${state.cursorPos}%`;
+    state.timingRaf = requestAnimationFrame(loop);
+  }
+  state.timingRaf = requestAnimationFrame(loop);
+}
+
+function hitTiming() {
+  if (state.phase !== "timing") return;
+  if (state.timingRaf) { cancelAnimationFrame(state.timingRaf); state.timingRaf = null; }
+  const inZone = state.cursorPos >= state.zoneStart && state.cursorPos <= state.zoneStart + state.zoneWidth;
+  const fb = document.getElementById("timing-feedback");
+
+  if (inZone) {
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    state.mood = Math.min(100, state.mood + 12);
+    sfxSuccess();
+    addScore(250 + state.combo * 25, window.innerWidth / 2, window.innerHeight * 0.42);
+    fb.textContent = "Pas banget! Lilith tersipu 💖";
+    setExpr("blush", "blush");
+    speak("v_blush");
+  } else {
+    state.combo = 0;
+    state.mood = Math.max(15, state.mood - 10);
+    updateHud();
+    sfxPout();
+    spawnFloat("Meleset! 💢", window.innerWidth / 2, window.innerHeight * 0.42, "#d64550");
+    fb.textContent = "Meleset dikit! Lilith makin cemberut!";
+    setExpr("pout", "pout");
+    speak("v_pout");
+  }
+  setTimeout(setupTimingTry, 1150);
+}
+
+document.getElementById("btn-timing-hit").addEventListener("click", hitTiming);
+
+// === PHASE 3: HEADPAT BONUS ===
+function startPatPhase() {
+  state.phase = "pat";
+  state.patCount = 0;
+  state.patTimeLeft = 10;
+  hidePanels();
+  panelPat.classList.add("active");
+  spriteWrap.classList.add("tappable");
+  document.getElementById("pat-fill").style.width = "0%";
+  document.getElementById("pat-timer").textContent = "10s";
+  setExpr("blush", "blush");
+  speak("v_blush", "E-eh, mau elus kepala?! Ya sudah, sebentar aja ya...");
+
+  if (state.patTimerId) clearInterval(state.patTimerId);
+  state.patTimerId = setInterval(() => {
+    state.patTimeLeft--;
+    document.getElementById("pat-timer").textContent = `${Math.max(0, state.patTimeLeft)}s`;
+    if (state.patTimeLeft <= 0) {
+      clearInterval(state.patTimerId);
+      finishGame();
+    }
+  }, 1000);
+}
+
+function doHeadpat(x, y) {
+  if (state.phase !== "pat") return;
+  state.patCount++;
+  state.combo++;
+  state.maxCombo = Math.max(state.maxCombo, state.combo);
+  state.mood = Math.min(100, state.mood + 2);
+  sfxPat();
+  addScore(45, x, y);
+  spawnFloat(state.patCount % 2 === 0 ? "💖" : "🌸", x + (Math.random() - 0.5) * 34, y - 20);
+  const pct = Math.min(100, (state.patCount / 22) * 100);
+  document.getElementById("pat-fill").style.width = `${pct}%`;
+  setExpr(state.patCount % 3 === 0 ? "happy" : "blush", state.patCount % 3 === 0 ? "bounce" : "blush");
+}
+
+spriteWrap.addEventListener("click", (e) => {
+  if (state.phase === "pat") doHeadpat(e.clientX, e.clientY);
+});
+document.getElementById("btn-pat-tap").addEventListener("click", (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  doHeadpat(r.left + r.width / 2, r.top - 40);
+});
+
+// === RESULT ===
+function finishGame() {
+  state.phase = "result";
+  hidePanels();
+  clearGameTimers();
+
+  if (state.score > state.bestScore) {
+    state.bestScore = state.score;
+    saveBest(state.bestScore);
+    bestTag.textContent = `Skor Terbaik: ${state.bestScore}`;
+  }
+
+  let rank = "C", title = "Masih Ngambek Nih!", msg = "Lilith masih agak cemberut, coba main lagi biar mood-nya naik!";
+  let voice = "v_pout", expr = "pout";
+
+  if (state.score >= 2200) {
+    rank = "S"; title = "Sempurna! Hati Lilith Luluh 💖";
+    msg = "Kafe sore terbaik! Lilith sampai lupa pura-pura cuma teman biasa.";
+    voice = "v_happy"; expr = "happy";
+  } else if (state.score >= 1500) {
+    rank = "A"; title = "Teman Spesial Banget!";
+    msg = "Lilith tersipu terus sepanjang sore. Kapan-kapan ajak dia lagi ya!";
+    voice = "v_blush"; expr = "blush";
+  } else if (state.score >= 900) {
+    rank = "B"; title = "Lumayan Manis!";
+    msg = "Walau sempat salah pesanan, Lilith tetap senang nongkrong bareng kamu.";
+    voice = "v_intro"; expr = "neutral";
+  }
+
+  setExpr(expr, expr === "happy" ? "bounce" : expr);
+  speak(voice);
+  sfxSuccess();
+
+  document.getElementById("res-rank").textContent = rank;
+  document.getElementById("res-title").textContent = title;
+  document.getElementById("res-msg").textContent = msg;
+  document.getElementById("res-score").textContent = state.score;
+  document.getElementById("res-combo").textContent = `${state.maxCombo}x`;
+  document.getElementById("res-mood").textContent = `${Math.round(state.mood)}%`;
+  resultModal.classList.add("open");
+}
+
+// Controls
+document.getElementById("btn-start").addEventListener("click", startGame);
+document.getElementById("btn-restart").addEventListener("click", startGame);
+
+document.getElementById("btn-voice").addEventListener("click", (e) => {
+  state.voiceOn = !state.voiceOn;
+  e.currentTarget.classList.toggle("active", state.voiceOn);
+  if (!state.voiceOn) stopVoice();
+});
+
+document.getElementById("btn-bgm").addEventListener("click", (e) => {
+  ensureAudio();
+  state.bgmOn = !state.bgmOn;
+  e.currentTarget.classList.toggle("active", state.bgmOn);
+  if (state.bgmOn && !bgmTimer) startBgm();
+});
+
+document.getElementById("btn-replay").addEventListener("click", () => {
+  ensureAudio();
+  if (state.lastVoice) {
+    const prev = state.voiceOn;
+    state.voiceOn = true;
+    speak(state.lastVoice);
+    state.voiceOn = prev;
+  }
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && state.phase === "timing") {
+    e.preventDefault();
+    hitTiming();
+  }
+});
+
+// Sakura Petals Canvas
+const canvas = document.getElementById("petals");
+const ctx = canvas.getContext("2d");
+let petals = [];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+for (let i = 0; i < 26; i++) {
+  petals.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    s: 4 + Math.random() * 5,
+    vx: 0.35 + Math.random() * 0.5,
+    vy: 0.55 + Math.random() * 0.75,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.03,
+    alpha: 0.35 + Math.random() * 0.45
+  });
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const p of petals) {
+    p.x += p.vx + Math.sin(p.y * 0.015) * 0.3;
+    p.y += p.vy;
+    p.rot += p.vrot;
+    if (p.y > canvas.height + 16) { p.y = -16; p.x = Math.random() * canvas.width; }
+    if (p.x > canvas.width + 16) p.x = -16;
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = "#ffb7cc";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.s, p.s * 0.56, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  requestAnimationFrame(animate);
+}
+window.onload = () => { animate(); updateHud(); };
+</script>
+<a href="./index.html" style="position:fixed;bottom:10px;left:10px;z-index:99;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.75);color:#3a222c;font-size:11px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.12);">⌂ Menu</a>
+</body>
+</html>

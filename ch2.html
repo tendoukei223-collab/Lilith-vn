@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#e45c82" />
+<link rel="apple-touch-icon" href="./assets/icon-192.png" />
+<title>Chapter 2 · Study Trip Kamakura — Lilith</title>
+<style>
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.24);
+    --glass-bg-strong: rgba(255, 255, 255, 0.36);
+    --glass-border: rgba(255, 255, 255, 0.52);
+    --glass-shadow: 0 12px 38px rgba(30, 20, 40, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+    --text-dark: #251921;
+    --text-soft: rgba(45, 28, 38, 0.78);
+    --text-jp: #8f3b5b;
+    --accent: #e0527b;
+    --accent-soft: rgba(224, 82, 123, 0.22);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #dbe8f4;
+    color: var(--text-dark);
+    font-family: "Inter", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  #game-root {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 1.0s ease, transform 8s ease;
+    transform: scale(1.03);
+    z-index: 1;
+  }
+  .bg-layer.active { opacity: 1; transform: scale(1); }
+
+  #bg-sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(255, 248, 252, 0.36) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.12) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Character Stage */
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+  }
+  .sprite-wrap {
+    position: relative;
+    height: 92dvh;
+    max-height: 940px;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: float-slow 5.2s ease-in-out infinite;
+    transition: filter 0.35s ease;
+  }
+  .sprite-wrap.speaking {
+    filter: drop-shadow(0 0 22px rgba(255, 210, 226, 0.72));
+  }
+  .sprite-wrap.anim-bounce {
+    animation: bounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), float-slow 5.2s ease-in-out 0.55s infinite;
+  }
+  .sprite-wrap.anim-sway {
+    animation: sway 0.6s ease-in-out, float-slow 5.2s ease-in-out 0.6s infinite;
+  }
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes bounce {
+    0% { transform: translateY(0); }
+    35% { transform: translateY(-18px) scale(1.02); }
+    70% { transform: translateY(3px) scale(0.99); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-1.5deg); }
+    70% { transform: rotate(1.5deg); }
+  }
+
+  .sprite-img {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    filter: drop-shadow(0 16px 32px rgba(45, 30, 50, 0.28));
+  }
+  .sprite-img.active { opacity: 1; }
+
+  /* Liquid Glass shared utility */
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(175%);
+    -webkit-backdrop-filter: blur(22px) saturate(175%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Top HUD */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  #hud > * { pointer-events: auto; }
+
+  .hud-left { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-dark);
+    white-space: nowrap;
+  }
+  .pill .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(224, 82, 123, 0.8);
+  }
+  .outfit-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    color: #5c2740;
+  }
+
+  .hud-actions { display: flex; gap: 6px; }
+  .hud-btn {
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s, color 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .hud-btn:hover { transform: translateY(-1px); background: var(--glass-bg-strong); }
+  .hud-btn.active {
+    background: rgba(224, 82, 123, 0.78);
+    border-color: rgba(255, 255, 255, 0.75);
+    color: #fff;
+  }
+
+  /* Title Screen */
+  #title-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 28px 20px 8vh;
+    background: linear-gradient(to top, rgba(240, 245, 252, 0.72) 0%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.05) 100%);
+    text-align: center;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+  #title-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .title-card {
+    padding: 24px 28px;
+    border-radius: 26px;
+    max-width: 540px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.34);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8f2d52;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    margin-bottom: 10px;
+  }
+  .title-main {
+    font-size: clamp(26px, 4.6vw, 42px);
+    font-weight: 800;
+    line-height: 1.15;
+    color: #261822;
+    text-shadow: 0 2px 14px rgba(255, 255, 255, 0.85);
+    margin-bottom: 6px;
+  }
+  .title-main span { color: var(--accent); }
+  .title-jp {
+    font-size: 13px;
+    color: #6b3550;
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  .btn-primary {
+    padding: 12px 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    background: rgba(224, 82, 123, 0.86);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(224, 82, 123, 0.36);
+    transition: transform 0.18s, background 0.18s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); background: rgba(212, 62, 106, 0.94); }
+
+  /* Dialogue Layer */
+  #dialogue-layer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 12px clamp(12px, 4vw, 42px) clamp(14px, 2.8vh, 24px);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #dialogue-layer.hidden { opacity: 0; pointer-events: none; }
+
+  #choices-container {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  #choices-container.hidden { display: none; }
+
+  .choice-btn {
+    width: 100%;
+    padding: 12px 20px;
+    border-radius: 16px;
+    color: #241720;
+    font-size: clamp(13.5px, 1.8vw, 15px);
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.44);
+    transition: transform 0.16s, background 0.18s, color 0.18s;
+  }
+  .choice-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(224, 82, 123, 0.84);
+    color: #fff;
+  }
+
+  /* Liquid Glass Dialogue Box */
+  #dialogue-box {
+    width: 100%;
+    max-width: 880px;
+    min-height: 148px;
+    padding: 18px 24px 15px;
+    border-radius: 24px;
+    pointer-events: auto;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.32);
+  }
+  /* Subtle glass specular highlight */
+  #dialogue-box::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 44%;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+
+  .speaker-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .speaker-name {
+    padding: 3px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .speaker-name.lilith {
+    background: rgba(224, 82, 123, 0.85);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+  .speaker-name.narrator {
+    background: rgba(255, 255, 255, 0.52);
+    color: #4b3542;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+
+  .voice-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7d2546;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+  }
+  .voice-btn.hidden { display: none; }
+  .voice-btn.playing { background: rgba(224, 82, 123, 0.88); color: #fff; }
+
+  /* Translucent readable text styling */
+  #dialogue-jp {
+    position: relative;
+    font-size: clamp(11.5px, 1.45vw, 13px);
+    color: rgba(118, 38, 69, 0.88);
+    font-weight: 600;
+    text-shadow: 0 1px 6px rgba(255, 255, 255, 0.72);
+    margin-bottom: 4px;
+    min-height: 17px;
+  }
+  #dialogue-text {
+    position: relative;
+    font-size: clamp(14.5px, 1.95vw, 17px);
+    line-height: 1.62;
+    color: rgba(28, 17, 25, 0.9);
+    font-weight: 600;
+    text-shadow: 0 1px 8px rgba(255, 255, 255, 0.78);
+    min-height: 48px;
+  }
+  .dialogue-footer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: rgba(58, 32, 46, 0.78);
+    text-shadow: 0 1px 4px rgba(255, 255, 255, 0.65);
+  }
+  .next-ind {
+    color: #9f224d;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .next-ind.visible { opacity: 1; }
+
+  /* Modals */
+  .modal-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(30, 22, 34, 0.34);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s, visibility 0.28s;
+  }
+  .modal-bg.open { opacity: 1; visibility: visible; }
+  .modal-card {
+    width: 100%;
+    max-width: 540px;
+    max-height: 82vh;
+    border-radius: 26px;
+    padding: 24px;
+    background: rgba(255, 255, 255, 0.56);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8c284c;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+    padding-bottom: 8px;
+  }
+  .modal-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .log-item { padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.45); }
+  .btn-close { background: transparent; border: none; font-size: 20px; color: #543344; cursor: pointer; }
+
+  @media (max-width: 640px) {
+    .hud-btn span.lbl, .outfit-tag { display: none; }
+    .sprite-wrap { height: 80dvh; }
+    #dialogue-box { padding: 14px 16px 12px; min-height: 132px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <!-- Backgrounds -->
+  <div id="bg-gate" class="bg-layer active"></div>
+  <div id="bg-bus" class="bg-layer"></div>
+  <div id="bg-rest-area" class="bg-layer"></div>
+  <div id="bg-hotel" class="bg-layer"></div>
+  <div id="bg-kamakura" class="bg-layer"></div>
+  <div id="bg-sunset" class="bg-layer"></div>
+  <div id="bg-sheen"></div>
+  <canvas id="particles"></canvas>
+
+  <!-- Character Stage -->
+  <div id="stage">
+    <div id="sprite-wrap" class="sprite-wrap">
+      <img id="spr-travel" class="sprite-img active" alt="Lilith outfit perjalanan" />
+      <img id="spr-pajama" class="sprite-img" alt="Lilith piyama hotel" />
+      <img id="spr-kamakura" class="sprite-img" alt="Lilith outfit Kamakura" />
+    </div>
+  </div>
+
+  <!-- Top HUD (Liquid Glass) -->
+  <header id="hud">
+    <div class="hud-left">
+      <div class="pill liquid-glass">
+        <span class="dot"></span>
+        <span id="chapter-label">HARI 1 · KEBERANGKATAN</span>
+      </div>
+      <div id="outfit-label" class="outfit-tag liquid-glass">Outfit: Hoodie Perjalanan</div>
+    </div>
+    <nav class="hud-actions">
+      <button id="btn-voice" class="hud-btn liquid-glass active">🔊 <span class="lbl">Voice</span></button>
+      <button id="btn-bgm" class="hud-btn liquid-glass active">♪ <span class="lbl">BGM</span></button>
+      <button id="btn-jp" class="hud-btn liquid-glass active">あ <span class="lbl">JP</span></button>
+      <button id="btn-log" class="hud-btn liquid-glass">≡ <span class="lbl">Log</span></button>
+    </nav>
+  </header>
+
+  <!-- Title Screen -->
+  <section id="title-screen">
+    <div class="title-card liquid-glass">
+      <div class="badge">Chapter 2 · Visual Novel</div>
+      <h1 class="title-main">Kamakura <span>Study Trip</span></h1>
+      <div class="title-jp">鎌倉修学旅行 — リリスとの二日間</div>
+      <button id="btn-start" class="btn-primary">Mulai Perjalanan</button>
+    </div>
+  </section>
+
+  <!-- Dialogue Layer -->
+  <main id="dialogue-layer" class="hidden">
+    <div id="choices-container" class="hidden"></div>
+    <div id="dialogue-box" class="liquid-glass" role="button" tabindex="0" aria-label="Lanjut dialog">
+      <div class="speaker-row">
+        <div id="speaker-name" class="speaker-name lilith">Lilith</div>
+        <button id="btn-replay" class="voice-btn hidden" type="button">🔊 Putar Ulang</button>
+      </div>
+      <div id="dialogue-jp"></div>
+      <div id="dialogue-text"></div>
+      <div class="dialogue-footer">
+        <span id="stat-line">♥ Ikatan: 0 · 📸 Kenangan: 0</span>
+        <span id="next-ind" class="next-ind">▼ Lanjut</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Log Modal -->
+  <div id="log-modal" class="modal-bg">
+    <div class="modal-card liquid-glass">
+      <div class="modal-head">
+        <span>Riwayat Perjalanan</span>
+        <button class="btn-close" data-close="log-modal">×</button>
+      </div>
+      <div id="log-list" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Ending Modal -->
+  <div id="end-modal" class="modal-bg">
+    <div class="modal-card liquid-glass" style="text-align:center;">
+      <div class="badge" style="margin:0 auto;">Kamakura · Akhir Chapter 2</div>
+      <h2 id="end-title" style="font-size:22px;font-weight:800;color:#251921;">Perjalanan Tak Terlupakan</h2>
+      <p id="end-desc" style="font-size:13.5px;color:#4a3140;line-height:1.6;"></p>
+      <div id="end-stats" style="font-size:13px;font-weight:800;color:#9f224d;"></div>
+      <button id="btn-restart" class="btn-primary" style="margin-top:6px;">Ulangi Chapter 2</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASSETS = {
+  bg_gate: "./assets/bg_gate.webp",
+  bg_bus: "./assets/bg_bus.webp",
+  bg_rest_area: "./assets/bg_rest_area.webp",
+  bg_hotel: "./assets/bg_hotel.webp",
+  bg_kamakura: "./assets/bg_kamakura.webp",
+  bg_sunset: "./assets/bg_sunset.webp",
+  lilith_travel: "./assets/lilith_travel.webp",
+  lilith_pajama: "./assets/lilith_pajama.webp",
+  lilith_kamakura: "./assets/lilith_kamakura.webp",
+  v_01: "./assets/lilith_ch2_01_bus_start.mp3",
+  v_02: "./assets/lilith_ch2_02_bus_window.mp3",
+  v_03: "./assets/lilith_ch2_03_rest1.mp3",
+  v_04: "./assets/lilith_ch2_04_rest2.mp3",
+  v_05: "./assets/lilith_ch2_05_hotel.mp3",
+  v_06: "./assets/lilith_ch2_06_kamakura.mp3",
+  v_07: "./assets/lilith_ch2_07_bus_snack.mp3",
+  v_08: "./assets/lilith_ch2_08_bus_sleepy.mp3",
+  v_09: "./assets/lilith_ch2_09_bus_wake.mp3",
+  v_10: "./assets/lilith_ch2_10_rest1_shop.mp3",
+  v_11: "./assets/lilith_ch2_11_rest2_air.mp3",
+  v_12: "./assets/lilith_ch2_12_hotel_key.mp3",
+  v_13: "./assets/lilith_ch2_13_hotel_dinner.mp3",
+  v_14: "./assets/lilith_ch2_14_hotel_morning.mp3",
+  v_15: "./assets/lilith_ch2_15_day2_ocean.mp3",
+  v_16: "./assets/lilith_ch2_16_temple.mp3",
+  v_17: "./assets/lilith_ch2_17_street.mp3",
+  v_18: "./assets/lilith_ch2_18_photo.mp3",
+  v_19: "./assets/lilith_ch2_19_beach.mp3",
+  v_20: "./assets/lilith_ch2_20_ending.mp3",
+  v_21: "./assets/lilith_ch2_21_lonely.mp3",
+  v_22: "./assets/lilith_ch2_22_comfort.mp3",
+  v_23: "./assets/lilith_ch2_23_future.mp3",
+  v_24: "./assets/lilith_ch2_24_trust.mp3",
+  v_25: "./assets/lilith_ch2_25_promise.mp3",
+  v_26: "./assets/lilith_ch2_26_epilogue.mp3",
+  v_27: "./assets/lilith_ch2_27_mask.mp3",
+  v_28: "./assets/lilith_ch2_28_compare.mp3",
+  v_29: "./assets/lilith_ch2_29_rainy_day.mp3",
+  v_30: "./assets/lilith_ch2_30_meaning_friend.mp3",
+  v_31: "./assets/lilith_ch2_31_stars.mp3",
+  v_32: "./assets/lilith_ch2_32_return_bus.mp3",
+  v_ra1: "./assets/lilith_ch2_ra_01_ramen.mp3",
+  v_ra2: "./assets/lilith_ch2_ra_02_takoyaki.mp3",
+  v_ra3: "./assets/lilith_ch2_ra_03_crepe.mp3",
+  v_ra4: "./assets/lilith_ch2_ra_04_gacha.mp3",
+  v_ra5: "./assets/lilith_ch2_ra_05_matcha_latte.mp3",
+  v_ra6: "./assets/lilith_ch2_ra_06_back_to_bus.mp3"
+};
+
+const OUTFIT_NAMES = {
+  travel: "Outfit: Hoodie Perjalanan",
+  pajama: "Outfit: Piyama Hotel",
+  kamakura: "Outfit: Wisata Kamakura"
+};
+
+const SCENES = {
+  dep_gate: {
+    chapter: "HARI 1 · 06:30 KEBERANGKATAN",
+    bg: "bg_gate",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Pagi masih sejuk dan berkabut tipis saat para siswa berkumpul di depan gerbang sekolah membawa koper serta tas punggung masing-masing." },
+      { speaker: "Narator", text: "Hari ini adalah awal Study Trip dua hari menuju Kamakura. Guru-guru sibuk mengecek daftar hadir dan mengatur kursi bus." },
+      { speaker: "Lilith", text: "Ohayou... tumben kamu datang tepat waktu hari ini. Aku aja hampir kelupaan bawa hoodie perjalanan ini lho." },
+      { speaker: "Narator", text: "Lilith tampak menggemaskan dengan hoodie rajut krem hangat sambil memeluk boneka kucing putih kecil kesayangannya." }
+    ],
+    next: "bus_board"
+  },
+
+  bus_board: {
+    chapter: "HARI 1 · 07:05 NAIK BUS",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Satu per satu siswa masuk ke dalam bus wisata yang bersih dan sejuk. Mesin mulai bergetar lembut menandakan perjalanan panjang siap dimulai." },
+      { speaker: "Lilith", voice: "v_01", anim: "sway", jp: "あ、やっぱり隣の席だったんだね。……べ、別に嬉しくなんかないけど、窓の外の景色、一緒に見てあげてもいいよ。", text: "Ah, ternyata kursi kita sebelahan ya. ...B-bukan berarti aku senang sih, tapi pemandangan di luar jendela boleh deh kita lihat bareng." },
+      { speaker: "Lilith", text: "Kamu duduk di sisi lorong aja ya, biar aku bisa menyandarkan si kucing putih ini dekat jendela." }
+    ],
+    choices: [
+      { text: "“Siap! Kalau kamu butuh ambil tas di atas, bilang aja.”", next: "bus_snack", aff: 2, mem: 1 },
+      { text: "“Boneka kucingnya ikut jalan-jalan juga ya, lucu banget!”", next: "bus_snack", aff: 2, mem: 2 },
+      { text: "“Untung banget bisa sebelahan sepanjang perjalanan!”", next: "bus_snack", aff: 3, mem: 1 }
+    ]
+  },
+
+  bus_snack: {
+    chapter: "HARI 1 · 08:15 BUS · CAMILAN PAGI",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Bus sudah melaju stabil di jalan tol melewati barisan perbukitan hijau yang bermandikan cahaya matahari pagi." },
+      { speaker: "Narator", text: "Dari dalam tasnya, Lilith mengeluarkan sekotak Pocky stroberi sambil melirik ke arahmu." },
+      { speaker: "Lilith", voice: "v_07", anim: "bounce", jp: "あ、お菓子開けよっと。はい、ポッキーひとつあげる。……べ、別に余ったからあげただけなんだからね！", text: "Ah, aku buka camilannya dulu ya. Nih, aku kasih satu Pocky. ...B-bukan berarti aku sengaja beliin, cuma kebetulan kebanyakan aja!" }
+    ],
+    choices: [
+      { text: "“Makasih! Rasanya cocok banget sama suasana pagi ini.”", next: "bus_music", aff: 2, mem: 1 },
+      { text: "Tawarkan minuman teh botol dingin dari tasmu sebagai balasan.", next: "bus_music", aff: 3, mem: 2 },
+      { text: "“Hehe, makasih ya ‘kelebihan’ Pocky-nya~”", next: "bus_music", aff: 1, mem: 2 }
+    ]
+  },
+
+  bus_music: {
+    chapter: "HARI 1 · 09:20 BUS · BERBAGI EARPHONE",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Suasana di dalam bus mulai tenang. Beberapa siswa asyik bermain game atau mendengarkan musik sendiri." },
+      { speaker: "Lilith", voice: "v_02", jp: "バス、まだ長いねぇ……。ほら、この白い子、ちょっと眠そうにしてる。……ねぇ、イヤホン、片方だけ貸してあげようか？", text: "Perjalanan busnya masih lama ya... Lihat, si putih ini kelihatan agak ngantuk. ...Hei, mau aku pinjamin satu sisi earphone-ku?" },
+      { speaker: "Narator", text: "Kalian berdua mendengarkan playlist santai yang Lilith susun khusus untuk perjalanan ini." }
+    ],
+    next: "bus_sleep"
+  },
+
+  bus_sleep: {
+    chapter: "HARI 1 · 10:10 BUS · SEDIKIT NGANTUK",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Alunan musik lembut dan goyangan bus yang tenang membuat kelopak mata Lilith mulai terasa berat." },
+      { speaker: "Lilith", voice: "v_08", anim: "sway", jp: "んん……ちょっと眠くなってきちゃった。……もし寝ちゃったら、着く前に起こしてね。約束だよ。", text: "Mmm... aku jadi agak ngantuk nih. ...Kalau aku sampai ketiduran, bangunin sebelum sampai ya. Janji lho." },
+      { speaker: "Narator", text: "Beberapa menit kemudian, kepalanya perlahan jatuh dan bersandar pelan di bahumu sambil tetap memeluk erat boneka kucingnya." }
+    ],
+    choices: [
+      { text: "Duduk diam tanpa banyak bergerak agar dia bisa tidur nyenyak.", next: "bus_wake", aff: 3, mem: 2 },
+      { text: "Tutup sedikit tirai jendela supaya silau matahari nggak mengganggunya.", next: "bus_wake", aff: 3, mem: 1 },
+      { text: "Foto diam-diam pemandangan luar jendela sambil tersenyum tipis.", next: "bus_wake", aff: 1, mem: 3 }
+    ]
+  },
+
+  bus_wake: {
+    chapter: "HARI 1 · 11:05 BUS · HAMPIR REST AREA",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Bus mulai melambat mendekati jalur keluar menuju rest area pertama. Lilith perlahan membuka matanya." },
+      { speaker: "Lilith", voice: "v_09", anim: "sway", jp: "はっ……！い、今、私……あなたの肩で寝てた？……な、何でもない！忘れて！ばかぁ！", text: "Hah...! B-barusan aku... tidur di bahumu ya? ...E-enggak, bukan apa-apa! Lupakan! Baka!" },
+      { speaker: "Narator", text: "Wajahnya memerah seketika sambil buru-buru merapikan rambut peraknya." }
+    ],
+    next: "rest_1"
+  },
+
+  rest_1: {
+    chapter: "HARI 1 · 11:20 REST AREA PERTAMA",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Akhirnya bus berhenti di rest area pertama! Deretan kios makanan lokal, bangku kayu di bawah payung hijau, dan mesin penjual otomatis menyambut kalian." },
+      { speaker: "Lilith", voice: "v_03", anim: "bounce", jp: "やっと最初の休憩だね！あ、イチゴミルク買っちゃった。……な、何よ、欲しそうな顔して。一口だけなら……飲ませてあげてもいいけど。", text: "Akhirnya istirahat pertama juga! Ah, aku jadi beli susu stroberi. ...A-apaan sih wajahnya kayak pengen gitu. Kalau cuma satu teguk... boleh deh aku kasih coba." }
+    ],
+    next: "rest_1_ramen"
+  },
+
+  rest_1_ramen: {
+    chapter: "HARI 1 · 11:28 MAKAN RAMEN BARENG",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Aroma kuah shoyu ramen hangat langsung menggoda kalian berdua dari kedai di sudut rest area. Tanpa pikir panjang, kalian memesan dua mangkuk!" },
+      { speaker: "Lilith", voice: "v_ra1", anim: "bounce", jp: "うわぁ、熱々の醤油ラーメンだ！ふーふー……っ、んんーっ！おいしーい！ほら、あなたも一口食べてみなよ！", text: "Uwaa, ramen shoyu panas! Fuu-fuu... mmm! Enaak banget! Nih, kamu juga cobain satu suap!" }
+    ],
+    choices: [
+      { text: "“Enak banget kuahnya! Boleh tambah telur setengah matang buat kamu.”", next: "rest_1_takoyaki", aff: 3, mem: 2 },
+      { text: "“Hati-hati panas lho, tiup dulu biar nggak kepanasan!”", next: "rest_1_takoyaki", aff: 2, mem: 2 },
+      { text: "Seruput cepat sambil tertawa bareng menikmati udara siang.", next: "rest_1_takoyaki", aff: 2, mem: 3 }
+    ]
+  },
+
+  rest_1_takoyaki: {
+    chapter: "HARI 1 · 11:36 JAJAN TAKOYAKI",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Lilith", voice: "v_ra2", anim: "bounce", jp: "たこ焼きも買っちゃおうよ！……あっ、はふっ、熱い熱い！気をつけてね、猫舌なんだからっ！あははっ！", text: "Beli takoyaki juga yuk! ...Ah, hafu, panas panas! Hati-hati ya, aku kan gampang kepanasan lidah! Ahaha!" }
+    ],
+    next: "rest_1_shop"
+  },
+
+  rest_1_shop: {
+    chapter: "HARI 1 · 11:42 TOKO OLEH-OLEH & GACHA",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Lilith", voice: "v_10", anim: "bounce", jp: "わぁ、見てよこのキーホルダー！小さな猫ちゃんがいっぱい！……お揃いにしよっか？……え、やっぱり何でもないっ！", text: "Waa, lihat gantungan kunci ini! Banyak banget kucing kecil lucu! ...Mau kembaran nggak? ...Eh, nggak jadi deh!" },
+      { speaker: "Lilith", voice: "v_ra4", anim: "bounce", jp: "あっ、ガチャガチャだ！一回だけ回させて！……ガチャ……っ、やったぁ、白い猫ちゃん出たよ！運が良すぎる〜！", text: "Ah, mesin gachapon! Biar aku putar sekali aja! ...Krek... yeay, keluar kucing putih! Beruntung banget deh!" }
+    ],
+    choices: [
+      { text: "“Ayo beli gantungan kucing kembaran sekalian!”", next: "rest_2", aff: 3, mem: 3 },
+      { text: "“Gacha-mu hoki banget! Simpan di tas bareng boneka kucingmu.”", next: "rest_2", aff: 2, mem: 3 },
+      { text: "“Kalau kamu dapat kucing putih, aku juga mau coba satu putaran!”", next: "rest_2", aff: 3, mem: 2 }
+    ]
+  },
+
+  rest_2: {
+    chapter: "HARI 1 · 14:35 REST AREA KEDUA",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Sore tiba dan bus singgah di rest area kedua. Udara perbukitan terasa sejuk banget, membuat kalian kembali bersemangat turun dari bus." },
+      { speaker: "Lilith", voice: "v_04", jp: "ふぅ……ちょっと疲れちゃったかも。でも、あと少しでホテルだね。……ちゃんとそばにいてよ、はぐれたら困るでしょ。", text: "Fuu... kayaknya aku agak capek deh. Tapi sebentar lagi sampai hotel ya. ...Tetap di dekatku dong, kalau sampai terpisah nanti repot." },
+      { speaker: "Lilith", voice: "v_11", anim: "bounce", jp: "外の空気、気持ちいいね。ずっと座ってたから、ちょっと伸びしちゃおっと。……ふぅ、リフレッシュできた！", text: "Udara di luar segar banget ya. Dari tadi duduk terus, aku mau peregangan sebentar deh. ...Fuu, jadi seger lagi!" }
+    ],
+    next: "rest_2_crepe"
+  },
+
+  rest_2_crepe: {
+    chapter: "HARI 1 · 14:44 CREPE & MINUMAN HANGAT",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Lilith", voice: "v_ra3", anim: "bounce", jp: "見て見て！イチゴクリームのクレープ屋さんがあるよ！……えへへ、別腹って知ってるでしょ？一緒に食べよっ！", text: "Lihat-lihat! Ada kedai crepe krim stroberi! ...Ehehe, kan ada 'ruang khusus dessert' di perut? Ayo makan bareng!" },
+      { speaker: "Lilith", voice: "v_ra5", jp: "ふぅ、二回目の休憩はあったかい飲み物にしようっと。はい、ミルクティー。……かんぱーい！ほっとするね。", text: "Fuu, istirahat kedua minum yang hangat aja deh. Nih, milk tea. ...Kanpai! Rasanya tenang banget." }
+    ],
+    choices: [
+      { text: "“Kanpai! Makasih milk tea hangatnya, Lilith.”", next: "rest_2_run", aff: 3, mem: 2 },
+      { text: "“Crepe stroberi + milk tea memang kombinasi paling juara!”", next: "rest_2_run", aff: 2, mem: 3 },
+      { text: "“Hati-hati ada krim nempel di ujung pipimu tuh~”", next: "rest_2_run", aff: 3, mem: 2 }
+    ]
+  },
+
+  rest_2_run: {
+    chapter: "HARI 1 · 14:55 KEMBALI KE BUS",
+    bg: "bg_rest_area",
+    outfit: "travel",
+    lines: [
+      { speaker: "Lilith", voice: "v_ra6", anim: "bounce", jp: "あはは、お腹いっぱいになっちゃった！休憩エリアだけでこんなに楽しいなんて思わなかったよ。……あっ、先生が呼んでる！走ろっ！", text: "Ahaha, perutku kenyang banget! Nggak nyangka di rest area aja bisa seseru ini. ...Eh, guru sudah manggil! Ayo lari!" }
+    ],
+    next: "hotel_lobby"
+  },
+
+  hotel_lobby: {
+    chapter: "HARI 1 · 17:30 TIBA DI HOTEL",
+    bg: "bg_hotel",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Saat langit mulai berubah jingga, bus akhirnya tiba di hotel tempat rombongan menginap. Guru membagikan kunci kamar pribadi untuk setiap siswa." },
+      { speaker: "Lilith", voice: "v_12", anim: "sway", jp: "おっ、私の部屋は二階の奥だって。あなたの部屋はどこ？……ふふ、そんなに近くなら、夜にメッセージ送ってもいいよね。", text: "Oh, kamarku di ujung lantai dua. Kamarmu di mana? ...Fufu, kalau sedekat itu, nanti malam aku boleh kirim pesan dong." }
+    ],
+    next: "hotel_dinner"
+  },
+
+  hotel_dinner: {
+    chapter: "HARI 1 · 19:20 MAKAN MALAM HOTEL",
+    bg: "bg_hotel",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Selesai mandi dan istirahat sejenak, para siswa menikmati makan malam hangat bersama di ruang makan hotel." },
+      { speaker: "Lilith", voice: "v_13", anim: "bounce", jp: "晩ごはん、美味しかったね！デザートにプリンまであったし！……えっ、食べすぎ？むぅ、余計なお世話だよっ！", text: "Makan malamnya enak banget! Ada puding juga buat dessert! ...Eh, kebanyakan makan? Muu, nggak usah ikut campur deh!" }
+    ],
+    next: "hotel_room"
+  },
+
+  hotel_room: {
+    chapter: "HARI 1 · 21:15 KAMAR PRIBADI MALAM",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Narator", text: "Malam menjadi sunyi dan damai. Di kamar pribadinya, Lilith berganti memakai piyama katun krem yang lembut dan menaruh boneka kucing putihnya di sebelah bantal." },
+      { speaker: "Narator", text: "Ponselmu bergetar pelan—sebuah pesan suara manis dari Lilith sebelum tidur." },
+      { speaker: "Lilith", voice: "v_05", anim: "sway", jp: "部屋、思ったより静かで落ち着くね……。枕の横にこの子、置いたんだ。……明日の鎌倉、楽しみだね。おやすみ……また明日。", text: "Kamarnya ternyata lebih tenang dan nyaman dari yang kukira... Aku taruh si kecil ini di sebelah bantal. ...Nggak sabar buat Kamakura besok. Oyasumi... sampai jumpa besok." }
+    ],
+    choices: [
+      { text: "“Belum ngantuk? Mau telepon sebentar sebelum tidur?”", next: "deep_lonely", aff: 3, mem: 2 },
+      { text: "“Kalau kamarmu terasa terlalu sepi, aku temani ngobrol ya.”", next: "deep_lonely", aff: 3, mem: 2 },
+      { text: "“Gimana kesanmu hari ini? Cerita dong sebelum tidur.”", next: "deep_lonely", aff: 2, mem: 3 }
+    ]
+  },
+
+  deep_lonely: {
+    chapter: "HARI 1 · 22:05 DEEP TALK MALAM",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Narator", text: "Panggilan suara terhubung. Suara napas tenang Lilith terdengar lembut di telingamu dari kamar sebelah, sementara lampu malam hotel berpendar hangat." },
+      { speaker: "Lilith", voice: "v_21", anim: "sway", jp: "ねぇ……あなたって、たまにすごく寂しくなること、ある？……私ね、みんなと笑ってる時でも、ふと孤独を感じる時があるんだ。", text: "Hei... kamu pernah nggak sih, tiba-tiba merasa kesepian banget? ...Aku tuh, bahkan waktu lagi tertawa bareng semua orang, kadang tiba-tiba merasa sendirian." },
+      { speaker: "Narator", text: "Untuk pertama kalinya, nada tsundere-nya benar-benar menghilang—menyisakan kejujuran yang sunyi dan lembut." }
+    ],
+    choices: [
+      { text: "“Pernah kok. Rasanya lega akhirnya ada yang paham.”", next: "deep_comfort", aff: 3, mem: 3 },
+      { text: "“Walaupun ramai, kalau nggak ada yang mengerti memang sepi ya.”", next: "deep_comfort", aff: 3, mem: 2 },
+      { text: "“Kalau nanti kamu merasa gitu lagi, langsung hubungin aku ya.”", next: "deep_comfort", aff: 3, mem: 3 }
+    ]
+  },
+
+  deep_comfort: {
+    chapter: "HARI 1 · 22:20 DEEP TALK MALAM",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Lilith", voice: "v_22", anim: "sway", jp: "もし私が弱音を吐いたりしても……呆れたりしないで、ちゃんと聴いてくれる？……そっか、ありがとう。少しだけ、安心したよ。", text: "Kalau suatu saat aku mengeluh atau menunjukkan sisi lemahku... kamu nggak bakal bosan dan tetap mau dengerin, kan? ...Oh, makasih. Aku jadi sedikit lebih lega." },
+      { speaker: "Narator", text: "Hening sejenak yang nyaman memenuhi sambungan telepon kalian, hanya terdengar suara lembut angin malam di luar jendela." }
+    ],
+    next: "deep_future"
+  },
+
+  deep_future: {
+    chapter: "HARI 1 · 22:35 DEEP TALK MALAM",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Lilith", voice: "v_23", jp: "卒業したら、私たち……離れ離れになっちゃうのかな。……そんなことないって言ってほしいけど……考えるだけで、ちょっと怖くなるよ。", text: "Kalau sudah lulus nanti, kita... bakal jadi terpisah nggak ya? ...Aku pengen kamu bilang nggak bakal, tapi... memikirkannya aja bikin aku agak takut." },
+      { speaker: "Narator", text: "Suaranya begitu pelan, seolah ia sedang memeluk boneka kucing putihnya lebih erat di atas tempat tidur." }
+    ],
+    choices: [
+      { text: "“Meskipun jalan kita beda, aku nggak bakal lupa sama kamu.”", next: "deep_mask", aff: 3, mem: 3 },
+      { text: "“Jarak cuma angka. Kita tetap bisa janjian ke kafe kayak biasa.”", next: "deep_mask", aff: 3, mem: 2 },
+      { text: "“Kalau gitu, ayo bikin kenangan sebanyak mungkin mulai sekarang.”", next: "deep_mask", aff: 2, mem: 3 }
+    ]
+  },
+
+  deep_mask: {
+    chapter: "HARI 1 · 22:48 DEEP TALK · TOPENG",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Lilith", voice: "v_27", anim: "sway", jp: "ねぇ、元気なふりをするの、たまにしんどくならない？……大丈夫って笑うたび、本当は少しだけ誰かに気づいてほしいよね。", text: "Hei, pura-pura kelihatan ceria terus... kadang capek nggak sih? Setiap kali tersenyum sambil bilang 'aku baik-baik aja', sebenarnya kita pengen banget ada satu orang yang sadar ya." },
+      { speaker: "Narator", text: "Di keheningan malam hotel, kata-katanya terasa begitu dekat—seakan ia benar-benar sedang membaca isi hatimu." }
+    ],
+    choices: [
+      { text: "“Iya, kadang capek banget. Makasih sudah tanya gitu.”", next: "deep_compare", aff: 3, mem: 3 },
+      { text: "“Di depan kamu, aku juga mulai belajar jujur soal capek.”", next: "deep_compare", aff: 3, mem: 2 },
+      { text: "“Kamu juga jangan sering menyembunyikan sedihmu sendirian ya.”", next: "deep_compare", aff: 3, mem: 3 }
+    ]
+  },
+
+  deep_compare: {
+    chapter: "HARI 1 · 23:02 DEEP TALK · DIRI SENDIRI",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Lilith", voice: "v_28", jp: "私、たまに周りと自分を比べて落ち込んじゃうんだ……。でもね、あなたはそのままでも、すごく素敵だと思うよ。", text: "Aku kadang suka membandingkan diriku dengan orang lain sampai jadi down... Tapi menurutku, kamu apa adanya sekarang ini pun sudah luar biasa banget." }
+    ],
+    next: "deep_rainy"
+  },
+
+  deep_rainy: {
+    chapter: "HARI 1 · 23:15 DEEP TALK · HARI HUJAN",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Lilith", voice: "v_29", anim: "sway", jp: "雨の日みたいに、何もしたくない日ってあるよね。……そんな日は無理しないで、一緒にボーッとしててもいいからね。", text: "Kayak hari hujan, pasti ada hari di mana kita nggak pengen ngapa-ngapain ya... Di hari kayak gitu jangan dipaksa, kita bisa melamun bareng aja nggak apa-apa." }
+    ],
+    next: "deep_stars"
+  },
+
+  deep_stars: {
+    chapter: "HARI 1 · 23:28 DEEP TALK · LANGIT MALAM",
+    bg: "bg_hotel",
+    outfit: "pajama",
+    lines: [
+      { speaker: "Lilith", voice: "v_31", jp: "眠れない夜があったら、いつでも声かけてよ。……同じ空を見上げてると思えば、きっと怖くないから。", text: "Kalau suatu malam kamu nggak bisa tidur, panggil aku kapan aja ya... Selama kita tahu lagi menatap langit yang sama, pasti nggak bakal terasa menakutkan." },
+      { speaker: "Narator", text: "Sambungan telepon berakhir dengan satu senyum tenang di kedua ujung ruangan. Malam terasa jauh lebih hangat dari biasanya." }
+    ],
+    next: "day2_morning"
+  },
+
+  day2_morning: {
+    chapter: "HARI 2 · 07:00 PAGI DI LOBI HOTEL",
+    bg: "bg_hotel",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Pagi hari kedua datang cerah. Setelah sarapan dan check-out, semua siswa berkumpul kembali di lobi hotel membawa koper." },
+      { speaker: "Lilith", voice: "v_14", jp: "おはよう……。ふぁ、朝ごはんもう食べられるの？……ちょっとだけ寝ぼけてたかも。でも、今日もよろしくね。", text: "Ohayou... huaah, sarapannya sudah bisa dimakan? ...Kayaknya aku masih agak ngantuk dikit. Tapi hari ini mohon bantuannya lagi ya." }
+    ],
+    next: "day2_ocean"
+  },
+
+  day2_ocean: {
+    chapter: "HARI 2 · 09:05 MENUJU KAMAKURA",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Bus kembali melaju. Pemandangan di luar jendela perlahan berubah dari pegunungan hijau menjadi rumah tradisional dan garis pantai yang berkilau." },
+      { speaker: "Lilith", voice: "v_15", anim: "bounce", jp: "あーっ！見て見て、右の窓から海が見えたよ！すごく青くてキレイ！……いよいよ鎌倉だねっ！", text: "Aah! Lihat-lihat, dari jendela kanan lautnya sudah kelihatan! Biru dan cantik banget! ...Akhirnya kita sampai di Kamakura!" }
+    ],
+    next: "kamakura_arrive"
+  },
+
+  kamakura_arrive: {
+    chapter: "HARI 2 · 10:00 TIBA DI KAMAKURA",
+    bg: "bg_kamakura",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Rombongan tiba di Kamakura! Lilith tampil memukau dalam balutan blus putih beraksen pita burgundy, kardigan krem santai, dan tas kamera kecil." },
+      { speaker: "Lilith", voice: "v_06", anim: "bounce", jp: "わぁ、ほんとに鎌倉に着いたんだ！海も空もキラキラしてるね！……ほら、早く写真撮るよ、こっち向いて！", text: "Waa, kita beneran sampai di Kamakura! Laut sama langitnya berkilau banget! ...Ayo cepat kita foto, lihat sini dong!" }
+    ],
+    next: "kamakura_temple"
+  },
+
+  kamakura_temple: {
+    chapter: "HARI 2 · 11:30 KUIL & TRADISI",
+    bg: "bg_kamakura",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Di antara gerbang Torii kayu dan pohon sakura yang rindang, suasana kuil terasa sangat tenang dan menenangkan." },
+      { speaker: "Lilith", voice: "v_16", jp: "お寺の中、静かで涼しいね……。お祈り、何をお願いしたの？……えっ、私のは秘密だよ！ふふっ。", text: "Di dalam area kuil ini tenang dan sejuk ya... Kamu tadi berdoa minta apa? ...Eh, kalau punyaku rahasia dong! Fufu." }
+    ],
+    next: "kamakura_street"
+  },
+
+  kamakura_street: {
+    chapter: "HARI 2 · 13:20 JALAN BELANJA TRADISIONAL",
+    bg: "bg_kamakura",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Setelah kegiatan studi selesai, kalian menjelajahi jalanan tradisional yang penuh aroma camilan matcha dan jajanan lokal." },
+      { speaker: "Lilith", voice: "v_17", anim: "bounce", jp: "この通り、美味しそうなものがいっぱいあるね！抹茶ソフト、半分こしようか？……べ、別に一人で食べきれないわけじゃないけど！", text: "Jalanan ini penuh makanan enak! Es krim matcha-nya mau dibagi dua nggak? ...B-bukan berarti aku nggak sanggup habisin sendiri ya!" }
+    ],
+    choices: [
+      { text: "Beli es krim matcha dan bagikan berdua sambil tertawa.", next: "kamakura_photo", aff: 3, mem: 2 },
+      { text: "Beli satu lagi rasa vanila stroberi biar Lilith bisa coba dua rasa.", next: "kamakura_photo", aff: 2, mem: 3 },
+      { text: "“Awas meleleh kena kardigan krem kamu!”", next: "kamakura_photo", aff: 2, mem: 1 }
+    ]
+  },
+
+  kamakura_photo: {
+    chapter: "HARI 2 · 15:10 SESI FOTO",
+    bg: "bg_kamakura",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Lilith mengangkat kameranya dan mengarahkan lensa tepat ke arahmu dengan latar langit biru dan bunga sakura." },
+      { speaker: "Lilith", voice: "v_18", anim: "bounce", jp: "はい、チーズ！……あっ、今の写真すごく良く撮れたよ！見てみて、あなたちょっと照れてるね。えへへ！", text: "Hai, cheese! ...Ah, foto barusan hasilnya bagus banget! Lihat deh, kamu kelihatan agak malu-malu. Ehehe!" }
+    ],
+    next: "kamakura_beach"
+  },
+
+  kamakura_beach: {
+    chapter: "HARI 2 · 16:40 PANTAI SENJA",
+    bg: "bg_sunset",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Menjelang akhir perjalanan, kalian berdiri di tepi jalan pantai sambil menatap ombak berkilau keemasan." },
+      { speaker: "Lilith", voice: "v_19", anim: "sway", jp: "海風、ちょっとだけ冷たいね……。でも、波の音ってずっと聴いてられる。……ねぇ、帰りたくなくなっちゃったかも。", text: "Angin lautnya agak dingin sedikit ya... Tapi suara ombaknya bikin betah dengerin terus. ...Hei, kayaknya aku jadi nggak pengen pulang deh." }
+    ],
+    next: "deep_friend_meaning"
+  },
+
+  deep_friend_meaning: {
+    chapter: "HARI 2 · 16:45 DEEP TALK · ARTI TEMAN",
+    bg: "bg_sunset",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Lilith", voice: "v_30", anim: "sway", jp: "ねぇ、本当の友だちって何だと思う？……私はね、沈黙してても気まずくならない人……たぶん、今みたいな関係のことかな。", text: "Hei, menurutmu teman sejati itu apa sih? ...Kalau menurutku, orang yang bahkan saat kita diam bareng pun nggak terasa canggung... mungkin kayak hubungan kita sekarang ini." }
+    ],
+    choices: [
+      { text: "“Aku setuju. Diam di sampingmu malah bikin tenang.”", next: "deep_trust", aff: 3, mem: 3 },
+      { text: "“Berarti kita memang cocok jadi teman sepanjang waktu ya.”", next: "deep_trust", aff: 3, mem: 2 },
+      { text: "“Kalau gitu, ayo nikmati suara ombaknya sebentar tanpa ngomong.”", next: "deep_trust", aff: 2, mem: 3 }
+    ]
+  },
+
+  deep_trust: {
+    chapter: "HARI 2 · 16:50 DEEP TALK SENJA",
+    bg: "bg_sunset",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Ombak sore menyapu pantai dengan irama tenang. Lilith menatap jauh ke cakrawala tempat langit dan laut bertemu dalam warna jingga." },
+      { speaker: "Lilith", voice: "v_24", anim: "sway", jp: "どうしてだろうね。あなたの前だと、無理に強がらなくても大丈夫って思えるんだ。……本当に、不思議だね。", text: "Kenapa ya... di depan kamu, aku merasa nggak perlu memaksakan diri buat kelihatan kuat. ...Benar-benar aneh ya." }
+    ],
+    next: "deep_promise"
+  },
+
+  deep_promise: {
+    chapter: "HARI 2 · 17:02 JANJI DI TEPI LAUT",
+    bg: "bg_sunset",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Lilith", voice: "v_25", jp: "ねぇ、いつか大人になって忘れそうになっても……今日の海と、この風のこと、私に思い出させてね。……約束、だよ。", text: "Hei, kalau nanti kita dewasa dan aku hampir lupa... tolong ingatkan aku lagi tentang laut dan angin hari ini ya. ...Janji, lho." },
+      { speaker: "Narator", text: "Ia mengulurkan jari kelingkingnya dengan senyum paling tulus yang pernah kamu lihat." }
+    ],
+    choices: [
+      { text: "Tautkan jari kelingkingmu: “Janji. Nggak bakal aku lupakan.”", next: "kamakura_end", aff: 3, mem: 3 },
+      { text: "“Setiap kali kita lihat laut, aku bakal selalu ingat hari ini.”", next: "kamakura_end", aff: 3, mem: 2 },
+      { text: "“Aku juga minta kamu jangan pernah lupa jalan pulang ke kafe kita.”", next: "kamakura_end", aff: 2, mem: 3 }
+    ]
+  },
+
+  kamakura_end: {
+    chapter: "HARI 2 · 17:15 AKHIR PERJALANAN",
+    bg: "bg_sunset",
+    outfit: "kamakura",
+    lines: [
+      { speaker: "Narator", text: "Sinar senja memeluk seluruh langit Kamakura. Semua tawa, foto, camilan, dan momen tenang di sepanjang bus dan hotel kini menjadi kenangan terbaik." },
+      { speaker: "Lilith", voice: "v_20", anim: "bounce", jp: "今回の旅行、本当に楽しかった……。またいつか、二人で鎌倉に来ようね。……ずーっと、私の特別な友だちでいてね。大好きだよ。", text: "Perjalanan kali ini benar-benar menyenangkan... Kapan-kapan kita datang ke Kamakura berdua lagi ya. ...Tetap jadi teman spesialku selamanya ya. Aku sayang kamu." },
+      { speaker: "Lilith", voice: "v_26", anim: "sway", jp: "ありがとう……。こんなふうに心の奥まで話せたの、あなたが初めてだよ。……この気持ち、ずっと大切にするね。", text: "Terima kasih... Kamu orang pertama yang bisa aku ajak bicara sedalam ini sampai ke isi hatiku. ...Perasaan ini bakal selalu aku jaga selamanya." }
+    ],
+    next: "return_bus"
+  },
+
+  return_bus: {
+    chapter: "EPILOG · 18:10 BUS PULANG",
+    bg: "bg_bus",
+    outfit: "travel",
+    lines: [
+      { speaker: "Narator", text: "Malam turun lembut saat bus membawa kalian kembali menuju kota. Lampu jalan berkelip di balik kaca jendela." },
+      { speaker: "Lilith", voice: "v_32", anim: "sway", jp: "帰りのバス、少しだけ寂しいね……。でも、また明日から学校で会えるから……うん、へっちゃらだよ。またね。", text: "Bus pulangnya terasa agak sepi dikit ya... Tapi karena mulai besok kita bisa ketemu lagi di sekolah... hmm, nggak masalah kok. Sampai jumpa lagi." }
+    ],
+    ending: true
+  }
+};
+
+// State
+const state = {
+  sceneId: "dep_gate",
+  lineIdx: 0,
+  aff: 0,
+  mem: 0,
+  voiceOn: true,
+  bgmOn: true,
+  jpOn: true,
+  typing: false,
+  typeTimer: null,
+  fullText: "",
+  lastVoice: null,
+  activeAudio: null,
+  log: []
+};
+
+// DOM
+const bgs = {
+  bg_gate: document.getElementById("bg-gate"),
+  bg_bus: document.getElementById("bg-bus"),
+  bg_rest_area: document.getElementById("bg-rest-area"),
+  bg_hotel: document.getElementById("bg-hotel"),
+  bg_kamakura: document.getElementById("bg-kamakura"),
+  bg_sunset: document.getElementById("bg-sunset")
+};
+const sprites = {
+  travel: document.getElementById("spr-travel"),
+  pajama: document.getElementById("spr-pajama"),
+  kamakura: document.getElementById("spr-kamakura")
+};
+const spriteWrap = document.getElementById("sprite-wrap");
+const chapterLabel = document.getElementById("chapter-label");
+const outfitLabel = document.getElementById("outfit-label");
+const titleScreen = document.getElementById("title-screen");
+const dialogueLayer = document.getElementById("dialogue-layer");
+const dialogueBox = document.getElementById("dialogue-box");
+const speakerName = document.getElementById("speaker-name");
+const dialogueJp = document.getElementById("dialogue-jp");
+const dialogueText = document.getElementById("dialogue-text");
+const nextInd = document.getElementById("next-ind");
+const choicesBox = document.getElementById("choices-container");
+const statLine = document.getElementById("stat-line");
+const btnReplay = document.getElementById("btn-replay");
+
+Object.keys(bgs).forEach((k) => { bgs[k].style.backgroundImage = `url('${ASSETS[k]}')`; });
+Object.keys(sprites).forEach((k) => { sprites[k].src = ASSETS[`lilith_${k}`]; });
+
+// Soft music box BGM
+let audioCtx = null, bgmTimer = null, bgmStep = 0;
+const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46, 523.25, 659.25, 783.99, 1046.5];
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  if (audioCtx && !bgmTimer && state.bgmOn) {
+    bgmTimer = setInterval(() => {
+      if (!state.bgmOn) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = notes[bgmStep++ % notes.length];
+      const vol = state.activeAudio ? 0.006 : 0.015;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.9);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.95);
+    }, 640);
+  }
+}
+
+function stopVoice() {
+  if (state.activeAudio) { state.activeAudio.pause(); state.activeAudio.currentTime = 0; state.activeAudio = null; }
+  btnReplay.classList.remove("playing");
+  spriteWrap.classList.remove("speaking");
+}
+
+function playVoice(key) {
+  stopVoice();
+  if (!key || !ASSETS[key]) { btnReplay.classList.add("hidden"); state.lastVoice = null; return; }
+  state.lastVoice = key;
+  btnReplay.classList.remove("hidden");
+  if (!state.voiceOn) return;
+  const a = new Audio(ASSETS[key]);
+  a.volume = 0.96;
+  state.activeAudio = a;
+  btnReplay.classList.add("playing");
+  spriteWrap.classList.add("speaking");
+  a.addEventListener("ended", () => { btnReplay.classList.remove("playing"); spriteWrap.classList.remove("speaking"); state.activeAudio = null; });
+  a.play().catch(() => { btnReplay.classList.remove("playing"); spriteWrap.classList.remove("speaking"); state.activeAudio = null; });
+}
+
+function setBg(name) { Object.keys(bgs).forEach((k) => bgs[k].classList.toggle("active", k === name)); }
+function setOutfit(outfit, anim) {
+  Object.keys(sprites).forEach((k) => sprites[k].classList.toggle("active", k === outfit));
+  outfitLabel.textContent = OUTFIT_NAMES[outfit] || "";
+  spriteWrap.classList.remove("anim-bounce", "anim-sway");
+  if (anim) { void spriteWrap.offsetWidth; spriteWrap.classList.add(`anim-${anim}`); }
+}
+function updateStats() { statLine.textContent = `♥ Ikatan: ${state.aff} · 📸 Kenangan: ${state.mem}`; }
+
+function startScene(id) {
+  const s = SCENES[id];
+  if (!s) return;
+  state.sceneId = id;
+  state.lineIdx = 0;
+  chapterLabel.textContent = s.chapter;
+  setBg(s.bg);
+  setOutfit(s.outfit);
+  choicesBox.classList.add("hidden");
+  choicesBox.innerHTML = "";
+  showLine();
+}
+
+function showLine() {
+  if (state.typeTimer) { clearInterval(state.typeTimer); state.typeTimer = null; }
+  const line = SCENES[state.sceneId].lines[state.lineIdx];
+  if (!line) return;
+  if (line.anim) setOutfit(SCENES[state.sceneId].outfit, line.anim);
+  speakerName.textContent = line.speaker;
+  speakerName.className = "speaker-name " + (line.speaker === "Lilith" ? "lilith" : "narrator");
+  dialogueJp.textContent = (state.jpOn && line.jp) ? line.jp : "";
+  state.log.push({ speaker: line.speaker, jp: line.jp || "", text: line.text });
+  playVoice(line.voice || null);
+
+  state.fullText = line.text;
+  state.typing = true;
+  dialogueText.textContent = "";
+  nextInd.classList.remove("visible");
+  let i = 0;
+  state.typeTimer = setInterval(() => {
+    i++;
+    dialogueText.textContent = state.fullText.slice(0, i);
+    if (i >= state.fullText.length) finishTyping();
+  }, 21);
+}
+
+function finishTyping() {
+  if (state.typeTimer) { clearInterval(state.typeTimer); state.typeTimer = null; }
+  state.typing = false;
+  dialogueText.textContent = state.fullText;
+  const s = SCENES[state.sceneId];
+  if (state.lineIdx === s.lines.length - 1 && s.choices) {
+    choicesBox.innerHTML = "";
+    s.choices.forEach((c) => {
+      const b = document.createElement("button");
+      b.className = "choice-btn liquid-glass";
+      b.type = "button";
+      b.textContent = c.text;
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.aff += c.aff;
+        state.mem += c.mem;
+        updateStats();
+        startScene(c.next);
+      });
+      choicesBox.appendChild(b);
+    });
+    choicesBox.classList.remove("hidden");
+  } else {
+    nextInd.classList.add("visible");
+  }
+}
+
+function advance() {
+  if (!titleScreen.classList.contains("hidden")) return;
+  if (!choicesBox.classList.contains("hidden")) return;
+  if (document.querySelector(".modal-bg.open")) return;
+  if (state.typing) { finishTyping(); return; }
+  const s = SCENES[state.sceneId];
+  if (state.lineIdx < s.lines.length - 1) { state.lineIdx++; showLine(); }
+  else if (s.next) { startScene(s.next); }
+  else if (s.ending) { showEnd(); }
+}
+
+function showEnd() {
+  document.getElementById("end-title").textContent = state.aff >= 10 ? "Ending · Foto Terbaik di Kamakura" : "Ending · Perjalanan Tenang Berdua";
+  document.getElementById("end-desc").textContent = "Dari bus panjang, dua rest area, malam tenang di hotel, hingga keindahan Kamakura—setiap detik bersama Lilith kini tersimpan manis di album kenanganmu.";
+  document.getElementById("end-stats").textContent = `♥ Ikatan: ${state.aff} · 📸 Kenangan: ${state.mem}`;
+  document.getElementById("end-modal").classList.add("open");
+}
+
+function reset() {
+  stopVoice();
+  state.aff = 0; state.mem = 0; state.log = [];
+  updateStats();
+  document.querySelectorAll(".modal-bg").forEach((m) => m.classList.remove("open"));
+  titleScreen.classList.add("hidden");
+  dialogueLayer.classList.remove("hidden");
+  startScene("dep_gate");
+}
+
+// Events
+document.getElementById("btn-start").addEventListener("click", () => { ensureAudio(); reset(); });
+document.getElementById("btn-restart").addEventListener("click", () => { ensureAudio(); reset(); });
+dialogueBox.addEventListener("click", (e) => { if (!e.target.closest("#btn-replay")) { ensureAudio(); advance(); } });
+window.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && titleScreen.classList.contains("hidden") && !document.querySelector(".modal-bg.open")) { e.preventDefault(); advance(); } });
+btnReplay.addEventListener("click", (e) => { e.stopPropagation(); ensureAudio(); if (state.lastVoice) { const p = state.voiceOn; state.voiceOn = true; playVoice(state.lastVoice); state.voiceOn = p; } });
+document.getElementById("btn-voice").addEventListener("click", (e) => { state.voiceOn = !state.voiceOn; e.currentTarget.classList.toggle("active", state.voiceOn); if (!state.voiceOn) stopVoice(); });
+document.getElementById("btn-bgm").addEventListener("click", (e) => { ensureAudio(); state.bgmOn = !state.bgmOn; e.currentTarget.classList.toggle("active", state.bgmOn); });
+document.getElementById("btn-jp").addEventListener("click", (e) => { state.jpOn = !state.jpOn; e.currentTarget.classList.toggle("active", state.jpOn); const l = SCENES[state.sceneId]?.lines[state.lineIdx]; dialogueJp.textContent = (state.jpOn && l && l.jp) ? l.jp : ""; });
+document.getElementById("btn-log").addEventListener("click", () => {
+  const list = document.getElementById("log-list");
+  list.innerHTML = state.log.length ? "" : `<div style="text-align:center;opacity:0.7;">Belum ada dialog.</div>`;
+  state.log.forEach((it) => {
+    const d = document.createElement("div");
+    d.className = "log-item";
+    d.innerHTML = `<div style="font-size:11px;font-weight:800;color:#9f224d;">${it.speaker}</div>${it.jp ? `<div style="font-size:11.5px;color:#7a3050;">${it.jp}</div>` : ""}<div>${it.text}</div>`;
+    list.appendChild(d);
+  });
+  document.getElementById("log-modal").classList.add("open");
+});
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.close).classList.remove("open")));
+document.querySelectorAll(".modal-bg").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); }));
+
+// Soft floating sakura & light particles
+const canvas = document.getElementById("particles"), ctx = canvas.getContext("2d");
+const pts = [];
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener("resize", resize); resize();
+for (let i = 0; i < 24; i++) pts.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, s: 3.5 + Math.random() * 5, vx: 0.3 + Math.random() * 0.45, vy: 0.45 + Math.random() * 0.7, rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 0.028, a: 0.3 + Math.random() * 0.42 });
+function loop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const p of pts) {
+    p.x += p.vx + Math.sin(p.y * 0.015) * 0.3; p.y += p.vy; p.rot += p.vrot;
+    if (p.y > canvas.height + 16) { p.y = -16; p.x = Math.random() * canvas.width; }
+    if (p.x > canvas.width + 16) p.x = -16;
+    ctx.save(); ctx.globalAlpha = p.a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = "#ffc0d4"; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+window.onload = () => { loop(); updateStats(); };
+</script>
+<a href="./index.html" style="position:fixed;bottom:10px;left:10px;z-index:99;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.75);color:#3a222c;font-size:11px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.12);">⌂ Menu</a>
+</body>
+</html>
